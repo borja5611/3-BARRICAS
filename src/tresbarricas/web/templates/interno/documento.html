@@ -1,0 +1,105 @@
+{% extends "interno/base.html" %}
+{% block title %}Revisión {{ nombre }}{% endblock %}
+{% block content %}
+<p><a href="/documentos">← Albaranes</a></p>
+<h1>{{ nombre }} {% if numero %}· {{ numero }}{% endif %}</h1>
+<p><span class="badge {{ doc.estado|badge }}">{{ doc.estado|estado }}</span>
+  <span class="muted">Recibido {{ doc.recibido_en|fecha_hora }} · proveedor {{ doc.proveedor_ia }} · {{ doc.tiempo_proceso_ms or 0 }} ms
+  {% if doc.cerrado_por %}· cerrado por {{ doc.cerrado_por }} el {{ doc.cerrado_en|fecha_hora }}{% endif %}</span></p>
+
+<div class="revision">
+  <section class="card">
+    <h2>Imagen</h2>
+    <p class="muted">Pulsa para ampliar.</p>
+    <div class="zoom" style="overflow:auto;max-height:80vh"><img src="/documentos/{{ doc.id }}/imagen" alt="Imagen del documento {{ nombre }}"></div>
+  </section>
+
+  <section>
+    <form method="post" action="/documentos/{{ doc.id }}/corregir" class="card">
+      <h2>Datos leídos</h2>
+      <p class="muted">Color del borde según la confianza: verde alta, ámbar media, rojo por debajo del umbral.</p>
+      {% set cab = data.get('cabecera', {}) %}
+      <div class="form-row">
+        {% for campo, etiqueta in [('numero','Número'), ('fecha','Fecha'), ('cliente','Cliente'), ('forma_pago','Forma de pago')] %}
+        <div><label for="f-{{ campo }}">{{ etiqueta }}</label>
+          <input id="f-{{ campo }}" name="f:cabecera.{{ campo }}" value="{{ cab.get(campo) if cab.get(campo) is not none else '' }}" class="{{ conf_clase('cabecera.' ~ campo) }}" {{ '' if puede_escribir else 'readonly' }}></div>
+        {% endfor %}
+      </div>
+      <div class="tabla-scroll" style="margin-top:.8rem">
+      <table>
+        <thead><tr><th>#</th><th>Código</th><th>Artículo</th><th>Bultos</th><th>Uds</th></tr></thead>
+        <tbody>
+        {% for l in data.get('lineas', []) %}
+          {% set i = loop.index0 %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><input name="f:lineas[{{ i }}].cod" value="{{ l.cod if l.cod is not none else '' }}" class="{{ conf_clase('lineas[' ~ i ~ '].cod') }}" aria-label="Código línea {{ loop.index }}" {{ '' if puede_escribir else 'readonly' }}></td>
+            <td>{{ l.art or '—' }}</td>
+            <td><input name="f:lineas[{{ i }}].bultos" value="{{ l.bultos if l.bultos is not none else '' }}" class="{{ conf_clase('lineas[' ~ i ~ '].bultos') }}" aria-label="Bultos línea {{ loop.index }}" style="width:5rem" {{ '' if puede_escribir else 'readonly' }}></td>
+            <td><input name="f:lineas[{{ i }}].uds" value="{{ l.uds if l.uds is not none else '' }}" class="{{ conf_clase('lineas[' ~ i ~ '].uds') }}" aria-label="Unidades línea {{ loop.index }}" style="width:5rem" {{ '' if puede_escribir else 'readonly' }}></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Sin líneas leídas.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <div class="form-row">
+        <div><label for="f-importe">Importe base leído</label><input id="f-importe" name="f:totales.importe" value="{{ data.get('totales', {}).get('importe') if data.get('totales', {}).get('importe') is not none else '' }}" {{ '' if puede_escribir else 'readonly' }}></div>
+        <div><input type="hidden" name="firma_visible" value="1"><label class="check"><input type="checkbox" name="f:firma.presente" value="1" {{ 'checked' if data.get('firma', {}).get('presente') else '' }} {{ '' if puede_escribir else 'disabled' }}> <span>Firma presente</span></label></div>
+      </div>
+      {% if data.get('anotaciones') %}<div class="aviso">Anotaciones: {% for a in data.anotaciones %}«{{ a }}» {% endfor %}</div>{% endif %}
+      {% if puede_escribir %}
+      <div class="acciones">
+        <button type="submit" class="sec">Guardar corrección</button>
+      </div>
+      {% endif %}
+    </form>
+
+    {% if puede_escribir %}
+    <div class="card acciones">
+      <form method="post" action="/documentos/{{ doc.id }}/confirmar" class="inline-form">
+        <button type="submit" class="verde" {{ 'disabled title="Hay incidencias bloqueantes abiertas"' if bloqueantes else '' }}>Confirmar</button>
+      </form>
+      {% if doc.estado == 'PENDIENTE_REVISION' %}
+      <form method="post" action="/documentos/{{ doc.id }}/rechazar" class="inline-form" data-confirm="¿Rechazar el documento y pedir una nueva captura?">
+        <input type="hidden" name="motivo" value="Nueva captura">
+        <button type="submit" class="rojo">Rechazar y pedir nueva captura</button>
+      </form>
+      {% endif %}
+      {% if bloqueantes %}<p class="muted" style="width:100%">Confirmar está deshabilitado: hay {{ bloqueantes|length }} incidencia(s) bloqueante(s) abiertas.</p>{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <h2>Incidencias</h2>
+      {% for cat, incs in grupos.items() %}
+        <h3>{{ categorias.get(cat, cat) }}</h3>
+        <ul>
+        {% for i in incs %}
+          <li><span class="badge {{ (i.severidad if i.estado == 'abierta' else 'resuelta')|badge }}">{{ i.regla }} · {{ i.severidad }}</span> {{ i.mensaje }}
+            {% if i.estado != 'abierta' %}<span class="muted">— {{ i.estado }}{% if i.resolucion %}: {{ i.resolucion }}{% endif %}</span>{% endif %}</li>
+        {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Sin incidencias.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <h2>Normalizaciones aplicadas</h2>
+      {% if data.get('_normalizaciones') %}
+      <ul>{% for n in data._normalizaciones %}<li><code>{{ n.campo }}</code>: «{{ n.antes }}» → «{{ n.despues }}»</li>{% endfor %}</ul>
+      {% else %}<p class="muted">Ninguna.</p>{% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Historial</h2>
+      <ul class="timeline">
+        {% for h in historial %}<li class="hecho">{{ h.fecha|fecha_hora }} · {{ h.usuario }} · {{ h.accion }}</li>{% endfor %}
+        {% for c in correcciones %}<li class="actual">{{ c.fecha|fecha_hora }} · {{ c.usuario }} corrige <code>{{ c.campo }}</code>: «{{ c.valor_anterior or '' }}» → «{{ c.valor_nuevo or '' }}»</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}

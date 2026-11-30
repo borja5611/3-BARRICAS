@@ -1,0 +1,16 @@
+{% extends "interno/base.html" %}
+{% block title %}Muestreo de supervisión{% endblock %}
+{% block content %}
+<h1>Muestreo de supervisión</h1>
+<p class="muted">Documentos validados sin intervención que salieron en el sorteo (tasa {{ tasa|pct }}). Una persona los revisa igual que los demás.</p>
+<table>
+  <thead><tr><th>Id</th><th>Fichero</th><th>Albarán</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for d in docs %}
+    <tr><td><a href="/documentos/{{ d.id }}">{{ d.id }}</a></td><td><a href="/documentos/{{ d.id }}">{{ nombre(d) }}</a></td><td>{{ numero(d) or '—' }}</td><td><span class="badge {{ d.estado|badge }}">{{ d.estado|estado }}</span></td></tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">No hay documentos en muestreo.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

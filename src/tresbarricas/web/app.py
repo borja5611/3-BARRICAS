@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import audit, auth, db, utils
-from . import routes_auth, routes_internal, routes_public
+from . import routes_auth, routes_documents, routes_internal, routes_public
 from .templating import STATIC_DIR, render
 
 log = logging.getLogger("tresbarricas")
@@ -28,6 +28,7 @@ def salud() -> dict:
 app.include_router(routes_auth.router)
 app.include_router(routes_internal.router)
 app.include_router(routes_public.router)
+app.include_router(routes_documents.router)
 
 
 # ---------------------------------------------------------------------------

@@ -96,3 +96,14 @@ def login(client):
         return client
 
     return _login
+
+
+@pytest.fixture(scope="session")
+def albaranes_demo() -> Path:
+    """Genera una vez los albaranes sintéticos en el directorio de datos temporal."""
+    from tresbarricas.delivery.documents import synthetic
+
+    out = config.settings.albaranes_demo_dir
+    if not (out / "ALB-0021.png").exists():
+        synthetic.generar(out)
+    return out

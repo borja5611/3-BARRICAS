@@ -33,7 +33,7 @@ ROUTE_ROLES: dict[str, list[str]] = {
     "/rutas/escenarios": ["gerencia", "almacen"],
     "/rutas/modelo": ["almacen"],
     "/documentos": ["administracion", "gerencia"],
-    "/documentos/subir": ["administracion"],
+    "/documentos/subir": ["administracion", "gerencia"],
     "/muestreo": ["administracion", "gerencia"],
     "/exportacion": ["administracion"],
     "/avisos": ["administracion", "almacen"],
@@ -52,6 +52,7 @@ ROUTE_ROLES: dict[str, list[str]] = {
 WRITE_ROLES: dict[str, list[str]] = {
     "/rutas/plan": ["almacen"],
     "/documentos": ["administracion"],
+    "/documentos/subir": ["administracion"],
     "/muestreo": ["administracion"],
 }
 

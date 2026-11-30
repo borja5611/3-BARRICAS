@@ -1,0 +1,17 @@
+{% extends "interno/base.html" %}
+{% block title %}Exportación{% endblock %}
+{% block content %}
+<h1>Exportación para facturación</h1>
+<div class="aviso info"><strong>{{ texto }}</strong></div>
+<form method="get" action="/exportacion" class="form-row card">
+  <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="{{ desde.isoformat() }}"></div>
+  <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="{{ hasta.isoformat() }}"></div>
+  <div><button type="submit">Actualizar</button></div>
+</form>
+<p>{{ n }} albaranes (digitales y en papel validados) en el periodo. Los documentos pendientes de revisión o en muestreo no se exportan.</p>
+<div class="acciones">
+  <a class="btn" href="/exportacion/cabeceras.csv?desde={{ desde.isoformat() }}&hasta={{ hasta.isoformat() }}">Descargar cabeceras.csv</a>
+  <a class="btn" href="/exportacion/lineas.csv?desde={{ desde.isoformat() }}&hasta={{ hasta.isoformat() }}">Descargar lineas.csv</a>
+  <a class="btn" href="/exportacion/entregas.json?desde={{ desde.isoformat() }}&hasta={{ hasta.isoformat() }}">Descargar entregas.json</a>
+</div>
+{% endblock %}

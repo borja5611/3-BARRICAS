@@ -1,0 +1,21 @@
+{% extends "interno/base.html" %}
+{% block title %}Subir albaranes{% endblock %}
+{% block content %}
+<h1>Subir albaranes</h1>
+{% if not puede_escribir %}
+<div class="aviso info">Tu rol tiene acceso de lectura: no puedes subir documentos.</div>
+{% else %}
+<form method="post" action="/documentos/subir" enctype="multipart/form-data" class="card">
+  <label for="ficheros">Imágenes (PNG, JPG, JPEG o WebP; máximo 10 MB cada una)</label>
+  <input id="ficheros" name="ficheros" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple required>
+  <label for="proveedor">Proveedor de lectura</label>
+  <select id="proveedor" name="proveedor">
+    <option value="mock" {{ 'selected' if proveedor_defecto != 'anthropic' else '' }}>mock (local, sin conexión)</option>
+    <option value="anthropic" {{ 'selected' if proveedor_defecto == 'anthropic' else '' }}>anthropic (servicio externo)</option>
+  </select>
+  <div class="aviso">{{ aviso_anon }}</div>
+  <label class="check"><input type="checkbox" name="anonimizado" value="1"> <span>Confirmo que el documento está anonimizado</span></label>
+  <div class="acciones"><button type="submit">Subir y leer</button><a class="btn gris" href="/documentos">Cancelar</a></div>
+</form>
+{% endif %}
+{% endblock %}
