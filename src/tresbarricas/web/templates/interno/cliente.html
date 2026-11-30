@@ -1,0 +1,51 @@
+{% extends "interno/base.html" %}
+{% block title %}{{ c.codigo }} · Cliente 360{% endblock %}
+{% block content %}
+<p><a href="/clientes">← Cliente 360</a></p>
+<h1>{{ c.codigo }} · {{ c.nombre }}</h1>
+<p class="muted">{{ c.tipo|capitalize }} · {{ zona.nombre }} (reparto {{ dias }}) · ventana {{ c.ventana_inicio }}–{{ c.ventana_fin }} · tarifa {{ tarifa.descripcion }} ({{ tarifa.descuento_pct|num(2) }} %) · forma de pago {{ c.forma_pago }} · alta {{ c.alta|fecha }} · avisos {{ 'aceptados' if c.acepta_avisos else 'no aceptados' }}</p>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Señales</h2>
+    {% for s in senales %}<p><span class="badge {{ {'alta': 'rojo', 'media': 'ambar', 'baja': 'azul'}[s.prioridad] }}">{{ s.prioridad }}</span> {{ s.texto }}</p>{% else %}<p class="muted">Sin señales.</p>{% endfor %}
+    <p>Probabilidad de abandono: <strong>{{ prob|pct if prob is not none else '—' }}</strong><br><small class="muted">{{ texto_modelo }}</small></p>
+  </div>
+  <div class="card">
+    <h2>Tareas</h2>
+    {% for t in tareas %}<p><span class="badge {{ t.estado|badge }}">{{ t.tipo }} · {{ t.estado }}</span> {{ t.motivo }}{% if t.nota %} <span class="muted">— {{ t.nota }}</span>{% endif %}</p>{% else %}<p class="muted">Sin tareas.</p>{% endfor %}
+    <a href="/clientes/tareas">Ir a tareas comerciales</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Cajas por semana (26 semanas)</h2>
+  <p class="muted">{{ total_26 }} cajas en el periodo.</p>
+  {{ grafico }}
+</div>
+<div class="grid-2">
+  <div class="card">
+    <h2>Reparto por bodega</h2>
+    {% if barras %}{{ barras }}{% else %}<p class="muted">Sin compras en 26 semanas.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Últimos pedidos</h2>
+    <table>
+      <thead><tr><th>Pedido</th><th>Fecha</th><th>Canal</th><th class="num">Cajas</th><th>Estado</th></tr></thead>
+      <tbody>{% for p in ultimos %}<tr><td>{{ p.numero }}</td><td>{{ p.creado_en|fecha }}</td><td>{{ p.canal }}</td><td class="num">{{ p.total_cajas }}</td><td><span class="badge {{ p.estado|badge }}">{{ p.estado|estado }}</span></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <h2>Incidencias</h2>
+    {% for i, p in incidencias %}<p>{{ p.numero }} · <span class="badge {{ i.severidad|badge }}">{{ i.regla }}</span> {{ i.mensaje }}</p>{% endfor %}
+    {% for e in entregas_inc %}<p>Entrega {{ e.registrada_en|fecha }}: {{ e.incidencia }}</p>{% endfor %}
+    {% if not incidencias and not entregas_inc %}<p class="muted">Sin incidencias recientes.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Avisos enviados</h2>
+    {% for a in avisos %}<p><span class="badge {{ a.estado|badge }}">{{ a.plantilla }}</span> {{ a.texto }}</p>{% else %}<p class="muted">Ninguno.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

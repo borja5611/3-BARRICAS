@@ -1,0 +1,39 @@
+{% extends "interno/base.html" %}
+{% block title %}Tareas comerciales{% endblock %}
+{% block content %}
+<h1>Tareas comerciales</h1>
+<p class="muted">Generadas por las señales de Cliente 360 (una abierta por cliente y tipo como máximo) y por las solicitudes de alta de la web. No se envía nada al cliente automáticamente: el comercial decide.</p>
+{% if nuevas %}<div class="aviso info">Se han creado {{ nuevas }} tareas nuevas a partir de las señales.</div>{% endif %}
+<div class="acciones">
+  {% for e, t in [('abierta', 'Abiertas'), ('hecha', 'Hechas'), ('descartada', 'Descartadas'), ('', 'Todas')] %}
+  <a class="btn {{ '' if f_estado == e else 'gris' }}" href="/clientes/tareas?estado={{ e }}">{{ t }}</a>
+  {% endfor %}
+</div>
+<div class="tabla-scroll">
+<table>
+  <thead><tr><th>Cliente</th><th>Tipo</th><th>Motivo</th><th>Creada</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tareas %}
+    <tr>
+      <td>{% if t.cliente_codigo %}<a href="/clientes/{{ t.cliente_codigo }}">{{ t.cliente_codigo }} · {{ nombres.get(t.cliente_codigo, '') }}</a>{% else %}<a href="/altas">Solicitud web</a>{% endif %}</td>
+      <td>{{ t.tipo }}</td>
+      <td>{{ t.motivo }}{% if t.nota %}<br><small class="muted">Nota: {{ t.nota }}</small>{% endif %}</td>
+      <td>{{ t.creada_en|fecha }}</td>
+      <td><span class="badge {{ t.estado|badge }}">{{ t.estado }}</span></td>
+      <td>
+        {% if t.estado == 'abierta' %}
+        <form method="post" action="/clientes/tareas/{{ t.id }}" class="form-row" style="grid-template-columns:1fr auto auto">
+          <input name="nota" placeholder="Nota" aria-label="Nota de la tarea {{ t.id }}">
+          <button type="submit" name="estado" value="hecha" class="verde">Hecha</button>
+          <button type="submit" name="estado" value="descartada" class="gris">Descartar</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">No hay tareas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

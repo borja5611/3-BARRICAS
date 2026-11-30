@@ -1,0 +1,26 @@
+{% extends "interno/base.html" %}
+{% block title %}Cliente 360{% endblock %}
+{% block content %}
+<h1>Cliente 360</h1>
+<p class="muted">Señales por reglas deterministas y probabilidad de abandono ({{ texto_modelo }}{% if modelo.auc %}; AUC {{ modelo.auc|num(2) }} por {{ modelo.validacion }}{% endif %}). No se envía nada al cliente: el comercial decide.</p>
+<div class="acciones">
+  <a class="btn {{ 'gris' if solo else '' }}" href="/clientes">Todos</a>
+  <a class="btn {{ '' if solo else 'gris' }}" href="/clientes?solo=senales">Solo con señales</a>
+  <a class="btn sec" href="/clientes/tareas">Tareas comerciales</a>
+</div>
+<div class="tabla-scroll">
+<table>
+  <thead><tr><th>Cliente</th><th>Tipo</th><th>Zona</th><th>Señales</th><th class="num">Prob. abandono</th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+    <tr>
+      <td><a href="/clientes/{{ f.c.codigo }}">{{ f.c.codigo }} · {{ f.c.nombre }}</a></td>
+      <td>{{ f.c.tipo }}</td><td>{{ f.c.zona_codigo }}</td>
+      <td>{% for s in f.senales %}<span class="badge {{ {'alta': 'rojo', 'media': 'ambar', 'baja': 'azul'}[s.prioridad] }}">{{ s.texto }}</span> {% else %}<span class="muted">—</span>{% endfor %}</td>
+      <td class="num">{{ f.prob|pct if f.prob is not none else '—' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
