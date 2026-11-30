@@ -1,0 +1,1 @@
+"""Albaranes en papel (transición)."""
