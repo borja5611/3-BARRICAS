@@ -24,6 +24,14 @@ env.filters["pct"] = utils.pct
 env.globals["FOOTER_INTERNO"] = utils.FOOTER_INTERNO
 env.globals["ROL_NOMBRE"] = auth.ROL_NOMBRE
 
+
+def json_para_script(valor) -> str:
+    """JSON seguro dentro de <script type="application/json"> (escapa «</»)."""
+    import json
+
+    texto = valor if isinstance(valor, str) else json.dumps(valor, ensure_ascii=False)
+    return texto.replace("</", r"<\/")
+
 ESTADO_PEDIDO_TEXTO = {
     "BORRADOR": "Borrador",
     "RECIBIDO": "Recibido",

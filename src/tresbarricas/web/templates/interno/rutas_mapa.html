@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapa de rutas · {{ ruta }} · {{ fecha|fecha }} · 3-BARRICAS</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/rutas.css">
+</head>
+<body class="rutas-mapa">
+<header class="rm-barra">
+  <a href="/inicio" class="rm-volver">← 3-BARRICAS</a>
+  <form method="get" action="/rutas/mapa" class="rm-filtros">
+    <label>Día <input type="date" name="fecha" value="{{ fecha.isoformat() }}"></label>
+    <label>Ruta
+      <select name="ruta">{% for r in rutas %}<option value="{{ r.codigo }}" {{ 'selected' if r.codigo == ruta else '' }}>{{ r.nombre }} ({{ r.vehiculo_codigo }})</option>{% endfor %}</select>
+    </label>
+    <button type="submit" class="gris">Ver</button>
+  </form>
+  <nav class="rm-enlaces">
+    <a href="/rutas/manana?fecha={{ fecha.isoformat() }}">Organizar el día</a>
+    <a href="/rutas/comparar?fecha={{ fecha.isoformat() }}&ruta={{ ruta }}">Comparar con el conductor</a>
+    <a href="/rutas/pantalla?fecha={{ fecha.isoformat() }}&ruta={{ ruta }}">Pantalla de la nave</a>
+  </nav>
+</header>
+<div class="rm-cuerpo">
+  <div id="mapa" class="rm-mapa" role="region" aria-label="Mapa de la ruta"></div>
+  <aside class="rm-panel">
+    {% if error %}<div class="aviso error">{{ error }}</div>{% endif %}
+    {% if meta.get('sintetico') %}<div class="aviso error">Mapa sintético: no son calles reales. Para el mapa real: <code>python tasks.py datos-mapa</code>.</div>{% endif %}
+    {% if not out and not error %}<p>No hay pedidos confirmados de la ruta {{ ruta }} para el {{ fecha|fecha_larga }}.</p>{% endif %}
+    {% if out %}
+    <h1>{{ out.vehiculo_nombre }} · {{ ruta }}</h1>
+    <p class="muted">{{ fecha|fecha_larga }} · salida de Algete {{ out.salida }} · fin previsto {{ out.kpis.fin }} ·
+      {% if simulado %}<span class="badge ambar">{{ 'Simulación sin guardar' if guardado else 'Vista previa sin guardar' }}</span>{% else %}<span class="badge {{ guardado.estado|badge }}">plan {{ guardado.estado }}</span>{% endif %}</p>
+    {% for a in out.avisos %}<div class="aviso {{ 'ambar' if 'Algete' in a or 'riesgo' in a else 'info' }}">{{ a }}</div>{% endfor %}
+    <div class="rm-kpis">
+      <div><span>{{ out.kpis.km|num(1) }}</span>km</div>
+      <div><span>{{ out.kpis.horas_totales|num(1) }}</span>horas</div>
+      <div><span>{{ out.kpis.cajas }}</span>cajas</div>
+      <div><span>{{ out.kpis.litros|num(1) }}</span>litros</div>
+      <div><span>{{ out.kpis.co2_kg|num(1) }}</span>kg CO₂</div>
+      <div><span>{{ out.kpis.coste_eur|eur }}</span>coste</div>
+    </div>
+    <form method="get" action="/rutas/mapa" class="rm-recalcular">
+      <input type="hidden" name="fecha" value="{{ fecha.isoformat() }}"><input type="hidden" name="ruta" value="{{ ruta }}">
+      <label>Recalcular con salida a las… <input type="time" name="salida" value="{{ salida }}" step="300"></label>
+      <button type="submit" class="sec">Recalcular</button>
+    </form>
+    <p class="muted" style="font-size:.85rem">La simulación no cambia el plan. Para guardarlo y aprobarlo: <a href="/rutas/manana?fecha={{ fecha.isoformat() }}">Organizar el día</a>.</p>
+    <ol class="rm-tarjetas" id="tarjetas">
+      {% for p in out.paradas %}
+      <li class="rm-tarjeta" id="tarjeta-{{ p.orden }}" data-orden="{{ p.orden }}">
+        <span class="rm-num {{ p.estado_ventana }}">{{ p.orden }}</span>
+        <div>
+          <strong>{{ p.nombre }}</strong>{% if p.vuelta > 1 %} <span class="badge ambar">2.ª vuelta</span>{% endif %}<br>
+          <small>Llega {{ p.llegada }}{% if p.espera_min > 0 %} · espera {{ p.espera_min|num(0) }} min{% endif %} · ventana {{ p.ventana }}{% if p.ventana_dura %} (dura){% endif %}{% if p.retraso_min > 0 %} · <span class="rojo-txt">{{ p.retraso_min|num(0) }} min tarde</span>{% endif %}</small><br>
+          <small>{{ p.cajas }} cajas · aparcar {{ p.minutos_aparcar|num(0) }} min · descargar {{ p.minutos_servicio|num(0) }} min · carga {{ p.posicion_carga }} de {{ out.paradas|selectattr('vuelta', 'equalto', p.vuelta)|list|length }} (1 = fondo)</small>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if out.no_servibles %}<h2>No servibles con {{ out.vehiculo }}</h2><ul>{% for n in out.no_servibles %}<li>{{ n.nombre }} ({{ n.cajas }} cajas): {{ n.motivo }}</li>{% endfor %}</ul>{% endif %}
+    {% if out.aplazados %}<h2>Sin hueco</h2><ul>{% for n in out.aplazados %}<li>{{ n.nombre }}: {{ n.motivo }}</li>{% endfor %}</ul>{% endif %}
+    <p class="muted" style="font-size:.8rem">Motor {{ out.version_motor }} · tráfico {{ out.perfil_trafico }} · {{ out.kpis.pasadas }} pasadas de la matriz por hora · {{ out.grafo }}</p>
+    {% endif %}
+  </aside>
+</div>
+<footer class="rm-linea">
+  <button type="button" id="play" class="grande" aria-label="Reproducir">▶</button>
+  <label class="rm-velocidad">Velocidad
+    <select id="velocidad"><option value="10">x10</option><option value="60" selected>x60</option><option value="300">x300</option></select>
+  </label>
+  <input type="range" id="reloj" min="420" max="960" step="1" value="420" aria-label="Hora del día">
+  <output id="hora" for="reloj">07:00</output>
+  <fieldset class="rm-capas">
+    <legend class="sr-only">Capas</legend>
+    <label class="check"><input type="checkbox" id="capa-zbe" checked> ZBE</label>
+    <label class="check"><input type="checkbox" id="capa-trafico"> Tráfico</label>
+    <label class="check"><input type="checkbox" id="capa-prospectos"> Prospectos</label>
+    <label class="check"><input type="checkbox" id="capa-comparar" {{ '' if guardado else 'disabled' }}> Comparar con el conductor</label>
+    <label class="check"><input type="checkbox" id="sin-conexion"> Mapa sin conexión</label>
+  </fieldset>
+  <div class="rm-atribucion">{{ meta.get('atribucion') or atribucion_osm }} · {{ atribucion_osm }} · {{ atribucion_madrid }}</div>
+</footer>
+<script type="application/json" id="datos-plan">{{ datos_json|safe }}</script>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/rutas_mapa.js"></script>
+</body>
+</html>

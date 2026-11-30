@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="60">
+  <title>Pantalla de la nave · {{ ruta }} · 3-BARRICAS</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/rutas.css">
+</head>
+<body class="rutas-pantalla">
+<header class="rp-cabecera">
+  <div>
+    <div class="rp-titulo">{{ out.vehiculo_nombre if out else ruta }} · ruta {{ ruta }}</div>
+    <div class="rp-sub">{{ fecha|fecha_larga }}{% if out %} · salida {{ out.salida }} · fin previsto <strong>{{ out.kpis.fin }}</strong> · {{ out.kpis.paradas }} paradas · {{ out.kpis.cajas }} cajas · {{ out.kpis.km|num(0) }} km{% endif %}</div>
+  </div>
+  <div class="rp-estado">
+    {% if guardado %}<span class="badge {{ guardado.estado|badge }}">plan {{ guardado.estado }}</span>{% elif out %}<span class="badge ambar">vista previa sin guardar</span>{% endif %}
+    <form method="get" action="/rutas/pantalla" class="inline-form">
+      <input type="hidden" name="fecha" value="{{ fecha.isoformat() }}">
+      <select name="ruta" onchange="this.form.submit()" aria-label="Ruta">{% for r in rutas %}<option value="{{ r.codigo }}" {{ 'selected' if r.codigo == ruta else '' }}>{{ r.codigo }}</option>{% endfor %}</select>
+    </form>
+  </div>
+</header>
+<main class="rp-cuerpo">
+  <section class="rp-mapa"><div id="mapa" class="rm-mapa" role="region" aria-label="Mapa del día"></div></section>
+  <section class="rp-carga">
+    <h1>Orden de carga</h1>
+    {% if error %}<p class="aviso error">{{ error }}</p>{% endif %}
+    {% if not out %}<p class="rp-grande">Sin pedidos para este día.</p>{% else %}
+    {% for vuelta in out.orden_carga %}
+      {% if out.orden_carga|length > 1 %}<h2>Vuelta {{ loop.index }}</h2>{% endif %}
+      <p class="rp-extremo">FONDO DE LA FURGONETA</p>
+      <ol class="rp-lista">
+        {% for c in vuelta %}<li><span class="rp-n">{{ loop.index }}</span> {{ nombres.get(c, c) }} <small>({{ c }})</small></li>{% endfor %}
+      </ol>
+      <p class="rp-extremo">PUERTA</p>
+    {% endfor %}
+    {% endif %}
+  </section>
+  <section class="rp-lateral">
+    <h2>Avisos</h2>
+    {% if out and out.avisos %}{% for a in out.avisos %}<p class="rp-aviso">{{ a }}</p>{% endfor %}{% else %}<p>Sin avisos: carga en una vuelta, sin ZBE y ventanas en hora.</p>{% endif %}
+    <h2>Hoja en el móvil</h2>
+    <img src="/rutas/qr.png" alt="Código QR que abre la hoja del conductor" class="rp-qr" width="220" height="220">
+    <p class="rp-url">{{ url_conductor }}</p>
+  </section>
+</main>
+<footer class="rm-atribucion rp-pie">{{ atribucion_osm }} · {{ atribucion_madrid }} · Se actualiza cada 60 s</footer>
+<script type="application/json" id="datos-plan">{{ datos_json|safe }}</script>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/rutas_mapa.js"></script>
+</body>
+</html>
