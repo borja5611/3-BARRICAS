@@ -1,0 +1,10 @@
+data/*.sqlite3
+data/uploads/
+data/outbox/
+.env
+__pycache__/
+.venv/
+*.egg-info/
+# Generados por `python tasks.py demo-data` (deterministas; se regeneran)
+data/albaranes_demo/*
+!data/albaranes_demo/.gitkeep
