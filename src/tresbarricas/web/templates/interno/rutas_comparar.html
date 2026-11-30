@@ -1,0 +1,55 @@
+{% extends "interno/base.html" %}
+{% block title %}Comparar con el conductor{% endblock %}
+{% block content %}
+<h1>Orden «de memoria» frente al motor</h1>
+<form method="get" action="/rutas/comparar" class="acciones">
+  <label>Día <input type="date" name="fecha" value="{{ fecha.isoformat() }}" style="width:auto"></label>
+  <label>Ruta <select name="ruta" style="width:auto">{% for r in rutas %}<option value="{{ r.codigo }}" {{ 'selected' if r.codigo == ruta else '' }}>{{ r.codigo }}</option>{% endfor %}</select></label>
+  <button type="submit" class="gris">Ver</button>
+</form>
+<p class="muted">Mismo día, mismos pedidos, mismo mapa y tráfico: solo cambia el orden. Ordena la lista como harías el reparto por tu cuenta (arrastra o usa las flechas) y guarda.</p>
+<div class="grid-2">
+  <section class="card">
+    <h2>Tu orden</h2>
+    {% if not lista %}<p>No hay pedidos de la ruta {{ ruta }} ese día.</p>{% else %}
+    <form method="post" action="/rutas/comparar" id="form-orden">
+      <input type="hidden" name="fecha" value="{{ fecha.isoformat() }}"><input type="hidden" name="ruta" value="{{ ruta }}">
+      <input type="hidden" name="secuencia" id="secuencia" value="{{ lista|map(attribute='codigo')|join(',') }}">
+      <ol class="lista-orden" id="lista-orden">
+        {% for c in lista %}
+        <li draggable="true" data-codigo="{{ c.codigo }}">
+          <span class="asa" aria-hidden="true">⋮⋮</span>
+          <span class="nombre">{{ c.nombre }} <small class="muted">{{ c.zona.nombre }}</small></span>
+          <button type="button" class="gris subir" aria-label="Subir {{ c.nombre }}">↑</button>
+          <button type="button" class="gris bajar" aria-label="Bajar {{ c.nombre }}">↓</button>
+        </li>
+        {% endfor %}
+      </ol>
+      <button type="submit">Guardar mi orden y comparar</button>
+    </form>
+    {% if oh %}<p class="muted">Último orden guardado por {{ oh.registrado_por }}.</p>{% endif %}
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Comparación</h2>
+    {% if comp %}
+    <table>
+      <thead><tr><th>Indicador</th><th>Motor</th><th>De memoria</th><th>Diferencia</th></tr></thead>
+      <tbody>
+      {% for f in comp.filas %}
+      <tr><td>{{ f.indicador }}</td>
+        <td>{{ f.motor if f.motor is string else f.motor|num(1) }}</td>
+        <td>{{ f.conductor if f.conductor is string else f.conductor|num(1) }}</td>
+        <td><strong class="{{ 'rojo-txt' if f.diferencia > 0 else '' }}">{{ '+' if f.diferencia > 0 else '' }}{{ f.diferencia|num(1) }} {{ f.unidad }}</strong></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p>{% if comp.km_ahorrados > 0 %}El orden del motor ahorra <strong>{{ comp.km_ahorrados|num(1) }} km</strong> y <strong>{{ comp.minutos_ahorrados|num(0) }} min</strong> ese día.{% else %}Tu orden es tan bueno o mejor que el del motor ese día.{% endif %}</p>
+    <p class="muted">La diferencia positiva es lo que cuesta de más el orden de memoria. Decide una persona.</p>
+    {% else %}
+    <p>Guarda tu orden para ver la comparación.</p>
+    {% endif %}
+  </section>
+</div>
+<script src="/static/comparar.js" defer></script>
+{% endblock %}

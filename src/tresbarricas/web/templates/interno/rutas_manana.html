@@ -1,0 +1,46 @@
+{% extends "interno/base.html" %}
+{% block title %}Organizar el día{% endblock %}
+{% block content %}
+<h1>Organizar el {{ fecha|fecha_larga }}</h1>
+<form method="get" action="/rutas/manana" class="acciones">
+  <label>Día <input type="date" name="fecha" value="{{ fecha.isoformat() }}" style="width:auto"></label>
+  <button type="submit" class="gris">Ver</button>
+  {% if puede %}</form><form method="post" action="/rutas/manana/organizar" class="inline-form"><input type="hidden" name="fecha" value="{{ fecha.isoformat() }}"><button type="submit">Organizar mañana</button>{% endif %}
+</form>
+<p class="muted">A la hora de corte ({{ corte }}) se organiza solo si la aplicación está abierta; también con <code>python tasks.py organizar</code> desde el Programador de tareas de Windows. El jefe de almacén aprueba cada plan: hasta entonces no hay hoja del conductor ni avisos a clientes.</p>
+
+<section class="card">
+  <h2>Llamar antes de las 18:00 ({{ llamar|length }})</h2>
+  <p class="muted">Clientes que tienen reparto ese día, suelen pedir (probabilidad ≥ 70 %) y aún no han pedido.</p>
+  {% if llamar %}
+  <table>
+    <thead><tr><th>Cliente</th><th>Teléfono</th><th>Ruta</th><th>Probabilidad</th><th>Pedido habitual</th></tr></thead>
+    <tbody>{% for a in llamar %}<tr><td>{{ a.nombre }} <small class="muted">{{ a.cliente }}</small></td><td><a href="tel:{{ a.telefono }}">{{ a.telefono }}</a></td><td>{{ a.ruta }}</td><td>{{ a.probabilidad|pct }}</td><td><small>{{ a.habitual }}</small></td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p>No falta ningún pedido esperado.</p>{% endif %}
+</section>
+
+<div class="grid-2">
+{% for t in tarjetas %}
+<section class="card">
+  <h2>Ruta {{ t.ruta.codigo }} · {{ t.ruta.vehiculo_codigo }} <small class="muted">{{ t.pedidos }} pedidos confirmados</small></h2>
+  {% if not t.plan %}
+    <p>Sin plan calculado.{% if t.pedidos and puede %} Pulsa «Organizar mañana».{% endif %}</p>
+  {% else %}
+    <p><span class="badge {{ t.plan.estado|badge }}">plan {{ t.plan.estado }}</span> salida {{ t.out.salida }} · fin {{ t.out.kpis.fin }} · {{ t.out.kpis.paradas }} paradas · {{ t.out.kpis.cajas }} cajas · {{ t.out.kpis.km|num(1) }} km · {{ t.out.kpis.coste_eur|eur }}</p>
+    {% for a in t.out.avisos %}<div class="aviso {{ 'ambar' if 'Algete' in a or 'riesgo' in a else 'info' }}">{{ a }}</div>{% endfor %}
+    <h3>Orden de carga (fondo → puerta)</h3>
+    {% for vuelta in t.out.orden_carga %}<ol>{% for c in vuelta %}<li>{{ t.nombres.get(c, c) }}</li>{% endfor %}</ol>{% endfor %}
+    <div class="acciones">
+      <a class="btn sec" href="/rutas/mapa?fecha={{ fecha.isoformat() }}&ruta={{ t.ruta.codigo }}">Ver en el mapa</a>
+      <a class="btn gris" href="/rutas/pantalla?fecha={{ fecha.isoformat() }}&ruta={{ t.ruta.codigo }}">Pantalla de la nave</a>
+      {% if puede and t.plan.estado == 'borrador' %}
+      <form method="post" action="/rutas/plan_v3/{{ t.plan.id }}/aprobar" class="inline-form"><button type="submit" class="verde">Aprobar plan</button></form>
+      {% endif %}
+      {% if t.plan.estado != 'borrador' %}<img src="/rutas/qr.png" alt="QR de la hoja del conductor" width="72" height="72">{% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}

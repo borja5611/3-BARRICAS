@@ -662,8 +662,20 @@ def main_cli(reset: bool = True, semanas: int = SEMANAS) -> dict:
 
 
 def demo_v3() -> dict:
-    """seed + mundo sintético v3 (el plan de mañana y los audios se añaden en las fases siguientes)."""
-    return main_cli(reset=True)
+    """seed + mundo sintético v3 + plan de mañana (organizador) + audios de las llamadas de demostración."""
+    from .calls import demo as llamadas_demo
+    from .routing_v3 import organizer
+
+    res = main_cli(reset=True)
+    with db.session_scope() as s:
+        r = organizer.organizar(s, organizer.dia_objetivo(), "sistema")
+    print(f"Plan de mañana ({r.fecha:%d/%m/%Y}): {r.planes} · llamar a {len(r.llamar)} clientes", flush=True)
+    manifiesto = llamadas_demo.generar_audios()
+    con_audio = sum(1 for v in manifiesto.values() if not v.get("audio_no_disponible"))
+    print(f"Llamadas de demostración: {con_audio} audios en {llamadas_demo.dir_demo()} (súbelos en /llamadas/subir)", flush=True)
+    res["plan_manana"] = r.planes
+    res["llamar"] = len(r.llamar)
+    return res
 
 
 __all__ = ["generar", "main_cli", "demo_v3", "MUNICIPIOS", "RUTAS", "Decimal", "ParadaV3", "PlanV3"]
