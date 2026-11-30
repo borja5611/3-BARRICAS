@@ -3,4 +3,18 @@
 {% block content %}
 <h1>Inicio</h1>
 <p class="muted">Hola, {{ user.nombre }}. Hoy es {{ hoy|fecha_larga }}.</p>
+<div class="grid">
+  {% for t in tarjetas %}
+  <div class="card">
+    <div class="kpi-label">{{ t.titulo }}</div>
+    <div class="kpi">{{ t.valor }}</div>
+    <p class="muted" style="margin:.2rem 0">{{ t.detalle }}</p>
+    {% if t.enlace %}<a href="{{ t.href }}">Ver</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<div class="card">
+  <h2>Accesos rápidos</h2>
+  <div class="acciones">{% for label, href in nav if href != '/inicio' %}<a class="btn gris" href="{{ href }}">{{ label }}</a>{% endfor %}</div>
+</div>
 {% endblock %}

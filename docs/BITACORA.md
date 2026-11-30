@@ -16,6 +16,7 @@
 | 2026-11-30 | F11 | Avisos: plantillas literales 12.2, `omitida_sin_consentimiento` sin `acepta_avisos`, JSON por aviso en `data/outbox/{fecha}/{id}.json`, `OutboxProvider` por defecto y `WhatsAppCloudProvider` sin implementar; pantalla `/avisos` con filtros, vista tipo chat por cliente, coste estimado (0,0166 €/mensaje, verificar tarifa) y «Marcar enviado (simulado)»; tests: sin peticiones HTTP salientes (análisis de imports + flujo con sockets bloqueados) | 127 passed |
 | 2026-11-30 | F12 | Cliente 360: ficha con gráfico SVG de cajas por semana (26), reparto por bodega, pedidos, incidencias, avisos y tareas; señales literales 13.2 (C004 «47 días sin pedir», C011 «−55 %», C017 «Protos», C024 nuevo, C012 oportunidad TGA/QSA); modelo de abandono LogisticRegression con ventanas deslizantes semanales (AUC 0,91 por validación cruzada estratificada, solo 3 ventanas positivas: orientativo); tareas una por cliente y tipo (abandono de bodega → tipo `caida`, cliente nuevo → `alta`) | 132 passed |
 | 2026-11-30 | F13 | Indicadores: 24 (7 comerciales, 4 de servicio, 7 logísticos del último lote de escenarios, 4 documentales, 2 de eficiencia) con etiqueta y sin objetivos; asistente con las 12 herramientas de solo lectura, enrutador mock por palabras clave (máx. 4; «resumen» con un código concreto no añade `kpis`), redacción con cifras, «Datos usados» siempre, no actúa ante peticiones de acción, no valora personas, cada consulta en `consulta_asistente` y en la actividad; proveedor `anthropic` con bucle de herramientas (sin `temperature`) | 142 passed |
+| 2026-11-30 | F14 | Gobernanza: panel `/inicio`, `/altas`, `/maestros` editable según rol con registro de cambios, `/actividad` con filtro y CSV, `/aviso-algoritmos` para todos los roles; `docs/AVISO_SISTEMAS_ALGORITMICOS.md` (literal), `docs/GUION_DEMO.md`, `README.md`; `test_governance.py` (todas las rutas: 200 con el rol correcto y 403 con el incorrecto) y `test_e2e.py` (guion 17.2 completo); `python tasks.py demo` arranca en limpio en PowerShell | 151 passed |
 
 <!-- historial:inicio -->
 
@@ -33,3 +34,46 @@
 | 2026-11 | 340 | 1695 | 133.274,58 € |
 
 <!-- historial:fin -->
+
+## Cierre (sección 21)
+
+**Fases completadas:** F0 a F14, con un commit por fase («F<n>: …»).
+
+**Tests:** 151, todos en verde (`python tasks.py test`, unos 50 s, sin red). La suite fija el motor a 3 s / 300 iteraciones sin mejora para ir rápida; la demo usa 10 s / 2000.
+
+**Motor de varias vueltas:** recargas nativas de PyVRP 0.14.1 (`reload_depots` con un depósito de recarga en Algete de 20 min y `max_reloads=1`, es decir, hasta dos vueltas por furgoneta). No ha hecho falta el plan B.
+
+**MAE del modelo de tiempos:** 0,99 min (GradientBoostingRegressor; validación con el 20 % final por fecha; 2.231 entregas sintéticas).
+
+**AUC del modelo de abandono:** 0,91 (regresión logística; 440 ventanas semanales, validación cruzada estratificada en 3 particiones). Solo hay 3 ventanas positivas en el historial sintético, así que la cifra es orientativa.
+
+**Escenarios con la semilla por defecto** (semana del 30/11 al 04/12/2026, 89 pedidos de partida, motor con 10 s / 2000 iteraciones):
+
+| Escenario | Km | Litros | CO₂ (kg) | Coste total (€) | Aplazados | Pedidos atendidos |
+|---|---:|---:|---:|---:|---:|---:|
+| 1. Reparto a demanda (actual) | 1.172,4 | 105,5 | 278,5 | 1.498,79 | 6 | 83 |
+| 2. Días fijos por zona | 936,4 | 84,2 | 222,6 | 1.248,59 | 10 | 79 |
+| 3. Días fijos + mayor demanda (×1,20) | 841,5 | 75,7 | 200,0 | 1.158,42 | 23 | 66 |
+| 4. Días fijos + furgoneta C | 1.058,8 | 95,3 | 251,6 | 1.456,61 | 11 | 78 |
+| 5. Plan manual simulado | 1.353,3 | 121,8 | 321,6 | 1.957,35 | 0 | 89 |
+
+El escenario 2 recorre un 20 % menos de km que el 1, pero aplaza 4 pedidos más, porque la capacidad se concentra en los días de cada zona. En el 3, el aumento de demanda satura las dos furgonetas: menos km porque se aplazan 23 pedidos. El 5 no aplaza nada, pero solo cumple las ventanas en el 67 % de las paradas. Son simulaciones con datos ficticios: la decisión corresponde a la dirección.
+
+**Desviaciones respecto a la especificación y motivo:**
+
+1. **Python 3.12:** no estaba instalado (solo 3.13 y 3.14). Se paró según la regla 3.3 y, con la aprobación del usuario, se instaló Python 3.12.10 con `winget` (instalación de usuario).
+2. **`temperature: 0` no se envía al proveedor `anthropic`:** el modelo por defecto (`claude-haiku-5-5`) devuelve 400 con valores de muestreo distintos de los predeterminados. Se mantienen la herramienta forzada (`tool_choice` de tipo `tool`, que este modelo admite) y el prompt literal.
+3. **Módulos auxiliares fuera de la estructura de la sección 2:** `utils.py`, `fonts.py`, `orders/common.py`, `logistics/datos.py`, `logistics/plan_dia.py`, `logistics/mapa.py`, `portal/service.py`, `web_public/content.py`, `web_public/images.py`, `web/templating.py`. Las rutas web están repartidas en varios `routes_*.py`. Se añadieron para no duplicar código; la estructura exigida está completa.
+4. **`.gitignore`:** también ignora `data/albaranes_demo/*` (unos 30 MB que regenera de forma determinista `python tasks.py demo-data`).
+5. **Cartera abierta:** el historial añade 11 pedidos confirmados para el 01/12 y el 02/12, de clientes sin mensajes de demostración y sin C004. Así el plan de reparto de la demo tiene contenido; no altera los patrones de 6.8.
+6. **Escenarios 2–4 (régimen estable):** si el siguiente día de zona cae fuera de la semana, el pedido se sirve en el primer día de su zona dentro de la semana. Así los cinco escenarios atienden los mismos pedidos de partida. El escenario 5 se guarda con `tipo = semana_completa`, el único valor del enum que quedaba libre.
+7. **Plan del día:** su resultado se guarda en un `escenario` (`dias = 1`, `tipo = dias_por_zona`) enlazado por `plan_reparto.escenario_id`. Se elige el día con un selector, cuyo valor por defecto es mañana: el guion necesita el 02/12 para C007. Los pedidos aplazados de un plan aprobado pasan al siguiente día de su zona.
+8. **Pedidos desde la bandeja:** pasan por `PENDIENTE_CONFIRMACION` y la persona los confirma en la misma acción (casilla «Confirmar al crear», marcada por defecto). La fecha de entrega se calcula con la hora de recepción del mensaje, para que el resultado sea determinista.
+9. **Reglas P05–P08 (interpretación):** P05 y P08 se omiten si no hay ninguna línea válida (M02, M06). Si se propone P07, P05 se evalúa sobre el total unido (M10). P07 también compara con mensajes anteriores aún sin convertir, porque M10 llega antes de convertir M01.
+10. **Asistente:** «resumen» acompañado de un código de cliente o de documento no añade la herramienta `kpis`. Así, «Resumen del cliente C017» llama solo a `resumen_cliente`.
+11. **Incidencias del portal:** se guardan como `incidencia_pedido` con `regla = CLI` y aparecen en el panel de inicio de administración (no hay tabla de tareas de administración). En las tareas comerciales, el abandono de bodega usa el tipo `caida` y el cliente nuevo el tipo `alta`, los tipos más cercanos del enum.
+12. **Motor:** penalización máxima de PyVRP elevada a 10¹² por la escala de costes (1 unidad = 0,00001 €). Parada a los 10 s o tras 2000 iteraciones sin mejora, para que el resultado sea reproducible. Si los obligatorios no caben, se reintenta con ellos como opcionales de premio alto y se avisa en pantalla. La «llegada» que se muestra es el inicio del servicio, tras esperar a que abra la ventana.
+13. **Permisos:** gerencia tiene lectura en `/documentos/subir` y `/muestreo` (fila «administración; gerencia lectura» de 14.2). Gerencia y almacén pueden marcar un escenario como propuesta.
+14. **Numeración de albaranes:** los digitales usan `A26-{id de entrega:06d}`. Podrían coincidir con los de papel de la demo (`A26-000101`–`A26-000120`) a partir de la entrega 101. En el prototipo no ocurre, pero conviene separar las series antes de un piloto.
+15. **Zona horaria:** se usa la hora local del equipo. Europe/Madrid exigiría el paquete `tzdata` en Windows, que no está en la lista blanca.
+16. **Web pública:** las páginas legales y de contacto se muestran sin la capa de edad.

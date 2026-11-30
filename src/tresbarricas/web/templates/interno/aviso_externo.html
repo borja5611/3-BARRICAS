@@ -1,0 +1,5 @@
+{% extends "portal/base.html" if user and user.rol == 'cliente' else "conductor/base.html" %}
+{% block title %}Sistemas algorítmicos{% endblock %}
+{% block content %}
+<div class="card">{{ contenido }}</div>
+{% endblock %}
