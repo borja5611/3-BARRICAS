@@ -107,3 +107,27 @@ def albaranes_demo() -> Path:
     if not (out / "ALB-0021.png").exists():
         synthetic.generar(out)
     return out
+
+
+# ---------------------------------------------------------------------------
+# v3: mini-mapa de prueba (sección 6.6). Ningún test usa red.
+# ---------------------------------------------------------------------------
+
+MINI_PBF = Path(__file__).resolve().parent / "data" / "mini.osm.pbf"
+
+
+@pytest.fixture(scope="session")
+def mini_grafo_dir() -> Path:
+    from tresbarricas.geo import build_graph
+
+    salida = _TMP / "mini_grafo"
+    if not (salida / "aristas.npz").exists():
+        build_graph.construir(MINI_PBF, salida, progreso=False)
+    return salida
+
+
+@pytest.fixture(scope="session")
+def mini_grafo(mini_grafo_dir):
+    from tresbarricas.geo import grafo
+
+    return grafo.cargar(mini_grafo_dir)
