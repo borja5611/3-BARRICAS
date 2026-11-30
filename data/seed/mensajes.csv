@@ -1,0 +1,13 @@
+id,canal,remitente,hora,texto,resultado_esperado
+M01,whatsapp,+34600000007,08:12,"Buenas! para el miércoles 2 cajas de pittacum crianza y 1 de terras gauda. gracias",pedido C007 sin incidencias
+M02,whatsapp,+34600000002,08:40,"Hola, lo de siempre",P02 (sin líneas) → aclaración; el mock propone el último pedido de C002 como sugerencia
+M03,audio,+34600000010,09:05,"Oye soy de Goya, mándame tres de protos roble y dos de verdejo de bornos y una de moet para el viernes",pedido C010 con 3 líneas sin incidencias (viernes es día de reparto de SAL)
+M04,whatsapp,+34600000099,09:20,"Hola quería información para ser cliente",P01 + P09 → descartar y crear alta_cliente
+M05,email,c017@demo.invalid,09:31,"Pedido semana: 4 cajas Estola, 2 Viña Eguía crianza, 1 Royal Oporto",pedido C017 sin incidencias
+M06,whatsapp,+34600000019,10:02,"pon 1 caja de lo tinto bueno",P02 + P04 → aclaración
+M07,whatsapp,+34600000024,10:15,"30 cajas de petit pittacum para el sábado",P08 aviso + P06 aviso (sábado sin reparto)
+M08,whatsapp,+34600000006,10:44,"1 de verdejo",P05 aviso (1 caja < mínimo 3)
+M09,audio,+34600000028,11:10,"Hola buenos días, para el jueves cuatro cajas de dominio de tares y dos de quinta sardonia, gracias guapa",pedido C028 sin incidencias
+M10,whatsapp,+34600000007,12:30,"y añade 1 caja de protos crianza al de antes",P07 → unir con el pedido de M01
+M11,email,c011@demo.invalid,17:55,"Necesitamos para mañana 6 cajas de Moët urgente",pedido C011; la persona puede marcar urgente
+M12,whatsapp,+34600000021,19:20,"2 cajas de protos roble",pedido C021 confirmado tras la hora de corte → fecha del siguiente día de zona posterior

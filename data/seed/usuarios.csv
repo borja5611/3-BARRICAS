@@ -1,0 +1,11 @@
+usuario,nombre,rol,cliente_codigo,vehiculo_codigo
+gerencia,Lucía Gerente (ficticia),gerencia,,
+admin,Marta Administración (ficticia),administracion,,
+almacen,Javier Almacén (ficticio),almacen,,
+comercial,Andrés Comercial (ficticio),comercial,,
+conductor1,Pedro Conductor (ficticio),conductor,,FA
+conductor2,Raúl Conductor (ficticio),conductor,,FB
+c002,Restaurante Plaza Mayor Demo,cliente,C002,
+c007,Restaurante Olavide Demo,cliente,C007,
+c010,Restaurante Goya Demo,cliente,C010,
+c019,Bar Marquesa Demo,cliente,C019,

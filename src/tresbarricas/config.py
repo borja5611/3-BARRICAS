@@ -47,7 +47,8 @@ class Settings:
 
     @property
     def seed_dir(self) -> Path:
-        return self.data_dir / "seed"
+        # Los CSV semilla son literales y viven siempre en el repositorio.
+        return PROJECT_ROOT / "data" / "seed"
 
     @property
     def uploads_dir(self) -> Path:

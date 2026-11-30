@@ -1,26 +1,98 @@
-"""Fixtures comunes: base de datos temporal, sin red."""
+"""Fixtures comunes: base de datos temporal sembrada una vez y copiada por test. Sin red."""
 
 from __future__ import annotations
 
+import itertools
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
 _TMP = Path(tempfile.mkdtemp(prefix="tresbarricas_tests_"))
 os.environ["BARRICAS_DATA_DIR"] = str(_TMP / "data")
-os.environ["BARRICAS_DB_URL"] = f"sqlite:///{(_TMP / 'base.sqlite3').as_posix()}"
+os.environ["BARRICAS_DB_URL"] = f"sqlite:///{(_TMP / 'template.sqlite3').as_posix()}"
 os.environ["BARRICAS_AI_PROVIDER"] = "mock"
 os.environ["BARRICAS_NOTIFY_PROVIDER"] = "outbox"
 os.environ["BARRICAS_DEMO_TODAY"] = "2026-11-30"
+os.environ["BARRICAS_MOCK_LATENCY_MS"] = "0"
+os.environ["BARRICAS_SOLVER_SECONDS"] = "3"
+os.environ["BARRICAS_SOLVER_NO_IMPROVEMENT"] = "300"
 os.environ["ANTHROPIC_API_KEY"] = ""
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from tresbarricas import config, db  # noqa: E402
+
+config.reload_settings()
+TEMPLATE = _TMP / "template.sqlite3"
+_counter = itertools.count()
+
+
+def _build_template() -> Path:
+    from tresbarricas import seed
+
+    db.configure(f"sqlite:///{TEMPLATE.as_posix()}")
+    seed.seed(reset=True)
+    try:
+        from tresbarricas import history
+    except ImportError:  # pragma: no cover - fases tempranas
+        history = None
+    if history is not None and hasattr(history, "generate"):
+        with db.session_scope() as s:
+            history.generate(s)
+    db.get_engine().dispose()
+    return TEMPLATE
+
+
+@pytest.fixture(scope="session")
+def template_db() -> Path:
+    return _build_template()
+
 
 @pytest.fixture()
-def client():
+def fresh_db(template_db) -> Path:
+    """Copia limpia de la base sembrada para cada test."""
+    target = _TMP / f"test_{next(_counter)}.sqlite3"
+    shutil.copyfile(template_db, target)
+    db.configure(f"sqlite:///{target.as_posix()}")
+    yield target
+    db.get_engine().dispose()
+
+
+@pytest.fixture()
+def session(fresh_db):
+    s = db.new_session()
+    try:
+        yield s
+    finally:
+        s.close()
+
+
+@pytest.fixture()
+def client(fresh_db):
     from tresbarricas.web.app import app
 
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture()
+def anon_client(client):
+    return client
+
+
+def do_login(client: TestClient, usuario: str, password: str = "demo1234"):
+    url = "/portal/login" if usuario.startswith("c0") else "/login"
+    return client.post(url, data={"usuario": usuario, "password": password}, follow_redirects=False)
+
+
+@pytest.fixture()
+def login(client):
+    def _login(usuario: str, password: str = "demo1234"):
+        client.cookies.clear()
+        r = do_login(client, usuario, password)
+        assert r.status_code == 303, r.text
+        return client
+
+    return _login

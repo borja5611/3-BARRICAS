@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}
+{% block title %}Acceso clientes{% endblock %}
+{% block content %}
+<div class="card" style="max-width:440px;margin:6vh auto 0">
+  <h1>Acceso para clientes</h1>
+  <p class="muted">Haz tus pedidos con tu tarifa, consulta entregas y albaranes.</p>
+  {% if error %}<div class="aviso error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/portal/login">
+    <label for="usuario">Usuario</label>
+    <input id="usuario" name="usuario" autocomplete="username" required value="{{ usuario or '' }}">
+    <label for="password">Contraseña</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <div class="acciones"><button type="submit" class="grande" style="width:100%">Entrar</button></div>
+  </form>
+  <p class="muted" style="color:#9a9a9f">Usuarios de demostración: c002 / c007 / c010 / c019 · contraseña demo1234</p>
+  <p class="muted"><a href="/hazte-cliente">¿Aún no eres cliente?</a> · <a href="/">Web pública</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}3-BARRICAS{% endblock %} · 3-BARRICAS Gestión</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/static/app.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="marca">3-BARRICAS</div>
+    <div class="sub">Gestión</div>
+    <nav aria-label="Navegación interna">
+      {% for label, href in nav %}
+        <a href="{{ href }}" class="{{ 'activo' if href == nav_activo else '' }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% if user %}
+    <div class="usuario">
+      {{ user.nombre }}<br>{{ ROL_NOMBRE.get(user.rol, user.rol) }}
+      <form method="post" action="/logout" class="inline-form"><button class="gris" type="submit" style="margin-top:.5rem;width:100%">Salir</button></form>
+    </div>
+    {% endif %}
+  </aside>
+  <div class="contenido">
+    <main>
+      {% if mensaje_ok %}<div class="aviso ok">{{ mensaje_ok }}</div>{% endif %}
+      {% if mensaje_error %}<div class="aviso error">{{ mensaje_error }}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="pie">{{ FOOTER_INTERNO }}</footer>
+  </div>
+</div>
+<script src="/static/app.js" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

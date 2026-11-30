@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6b1e2e">
+  <title>{% block title %}Mi portal{% endblock %} · 3Barricas</title>
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="/portal/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="movil-header">
+  <a href="/portal" class="marca" style="text-decoration:none">3BARRICAS</a>
+  {% if user %}
+  <nav style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:center">
+    <a href="/portal/catalogo">Catálogo</a>
+    <a href="/portal/carrito">Carrito</a>
+    <a href="/portal/datos">Mis datos</a>
+    <form method="post" action="/logout" class="inline-form"><button class="gris" type="submit" style="min-height:36px">Salir</button></form>
+  </nav>
+  {% endif %}
+</header>
+<main class="movil">
+  {% if mensaje_ok %}<div class="aviso ok">{{ mensaje_ok }}</div>{% endif %}
+  {% if mensaje_error %}<div class="aviso error">{{ mensaje_error }}</div>{% endif %}
+  {% block content %}{% endblock %}
+  <p class="nota-fija" style="margin-top:2rem">{{ FOOTER_INTERNO }}</p>
+</main>
+<script src="/static/app.js" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

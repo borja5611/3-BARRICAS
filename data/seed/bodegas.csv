@@ -1,0 +1,13 @@
+codigo,nombre,origen,descripcion_corta,exclusiva_madrid,orden,activo
+PRO,Protos,Ribera del Duero,Tintos de Ribera del Duero de larga tradición,por_confirmar,1,true
+TGA,Terras Gauda,Rías Baixas,Blancos atlánticos de Rías Baixas,por_confirmar,2,true
+PIT,Pittacum,Bierzo,Tintos de mencía del Bierzo,por_confirmar,3,true
+DTA,Dominio de Tares,Bierzo,Mencía de cepas viejas,por_confirmar,4,true
+PBO,Palacio de Bornos,Rueda,Verdejos de Rueda,por_confirmar,5,true
+EGU,Viña Eguía,Rioja,Tintos clásicos de Rioja,por_confirmar,6,true
+HAL,Heraclio Alfaro,Rioja,Tintos de Rioja,por_confirmar,7,true
+QSA,Quinta Sardonia,Castilla y León,Tintos de autor del Duero,por_confirmar,8,true
+AYU,Ayuso,La Mancha,Tintos manchegos (Estola),por_confirmar,9,true
+SSA,Señorío de Sarria,Navarra,Vinos de Navarra,por_confirmar,10,true
+ROP,Royal Oporto,Oporto,Vinos generosos de Oporto,por_confirmar,11,true
+MOE,Moët & Chandon,Champagne,Champagne,por_confirmar,12,true

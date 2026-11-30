@@ -2,11 +2,87 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+import logging
+import traceback
 
-app = FastAPI(title="3-BARRICAS", docs_url=None, redoc_url=None)
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from .. import audit, auth, db, utils
+from . import routes_auth, routes_internal
+from .templating import STATIC_DIR, render
+
+log = logging.getLogger("tresbarricas")
+
+app = FastAPI(title="3-BARRICAS", docs_url=None, redoc_url=None, openapi_url=None)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.get("/salud")
 def salud() -> dict:
     return {"ok": True}
+
+
+app.include_router(routes_auth.router)
+app.include_router(routes_internal.router)
+
+
+# ---------------------------------------------------------------------------
+# Errores
+# ---------------------------------------------------------------------------
+
+_TITULOS = {
+    401: "Acceso necesario",
+    403: "Sin permiso",
+    404: "Página no encontrada",
+    409: "Acción no permitida en este estado",
+    413: "Fichero demasiado grande",
+    422: "Datos no válidos",
+}
+
+
+def _wants_json(request: Request) -> bool:
+    return "application/json" in request.headers.get("accept", "") and "text/html" not in request.headers.get(
+        "accept", ""
+    )
+
+
+@app.exception_handler(auth.LoginRequired)
+async def _login_required(request: Request, exc: auth.LoginRequired):
+    if _wants_json(request):
+        return JSONResponse({"detail": "Sesión necesaria"}, status_code=401)
+    destino = "/portal/login" if exc.portal else f"/login?next={request.url.path}"
+    return RedirectResponse(destino, status_code=303)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_error(request: Request, exc: StarletteHTTPException):
+    if _wants_json(request):
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    user = getattr(request.state, "user", None)
+    detalle = exc.detail if isinstance(exc.detail, str) and exc.detail not in {"Not Found"} else None
+    return render(
+        request,
+        "error.html",
+        status_code=exc.status_code,
+        titulo=_TITULOS.get(exc.status_code, "Error"),
+        detalle=detalle or ("La página que buscas no existe." if exc.status_code == 404 else utils.GENERIC_ERROR),
+        inicio=auth.home_for(user.rol) if user is not None else "/",
+    )
+
+
+@app.exception_handler(Exception)
+async def _unhandled(request: Request, exc: Exception):  # pragma: no cover - depende del fallo
+    log.error("Error no controlado en %s: %s", request.url.path, traceback.format_exc())
+    try:
+        with db.session_scope() as s:
+            user = getattr(request.state, "user", None)
+            audit.log(s, user.usuario if user else None, "error", request.url.path, error=repr(exc)[:500])
+    except Exception:
+        pass
+    return render(request, "error.html", status_code=500, titulo="Error", detalle=utils.GENERIC_ERROR, inicio="/")
+
+
+__all__ = ["app", "HTTPException"]

@@ -1,0 +1,4 @@
+codigo,descripcion,descuento_pct
+T0,Tarifa general,0.00
+T1,Cliente habitual,5.00
+T2,Cliente preferente,8.00

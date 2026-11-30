@@ -1,0 +1,10 @@
+codigo,nombre,lat,lon,urbana,zbe_centro
+ALG,Almacén Algete,40.5970,-3.4970,false,false
+CEN,Madrid Centro,40.4168,-3.7038,true,true
+CHA,Chamberí,40.4340,-3.7036,true,false
+SAL,Salamanca,40.4300,-3.6780,true,false
+TET,Tetuán,40.4600,-3.6980,true,false
+ALC,Alcobendas,40.5470,-3.6420,false,false
+SSR,San Sebastián de los Reyes,40.5560,-3.6260,false,false
+TOR,Torrejón de Ardoz,40.4550,-3.4790,false,false
+ALH,Alcalá de Henares,40.4820,-3.3640,false,false

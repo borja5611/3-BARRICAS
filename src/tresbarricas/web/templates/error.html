@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ titulo }} · 3-BARRICAS</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main class="movil" style="max-width:520px;margin-top:8vh">
+  <div class="card">
+    <h1>{{ titulo }}</h1>
+    <p>{{ detalle }}</p>
+    <div class="acciones">
+      <a class="btn sec" href="javascript:history.back()">Volver</a>
+      {% if inicio %}<a class="btn" href="{{ inicio }}">Ir al inicio</a>{% endif %}
+    </div>
+  </div>
+  <p class="nota-fija">{{ FOOTER_INTERNO }}</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,18 @@
+clave,valor,unidad,descripcion
+coste_km,0.25,EUR/km,Combustible y desgaste por km
+litros_100km,9.0,l/100km,Consumo medio de la furgoneta
+precio_litro,1.55,EUR/l,Precio del gasóleo
+coste_hora_conductor,18.00,EUR/h,Coste empresa por hora de conductor
+coste_fijo_vehiculo_dia,22.00,EUR/día,Seguro, financiación y mantenimiento
+factor_carretera,1.35,adim.,Multiplicador de la distancia en línea recta
+velocidad_interurbana,48,km/h,Velocidad media fuera de zona urbana
+minutos_carga_deposito,20,min,Recarga en Algete entre vueltas
+penalizacion_aplazado,60.00,EUR,Coste ficticio de aplazar un pedido
+factor_demanda_escenario,1.20,adim.,Crecimiento de demanda (a definir con la empresa)
+hora_corte_pedidos,18:00,HH:MM,Pedidos confirmados antes de esta hora entran en el reparto del siguiente día de su zona
+pedido_minimo_cajas,3,cajas,Pedido mínimo sin recargo
+margen_aviso_min,20,min,Medio ancho de la franja que se comunica al cliente
+minutos_tecleo_albaran,3.0,min,Tecleo manual por albarán (supuesto)
+minutos_tecleo_pedido,4.0,min,Toma manual de un pedido por teléfono o WhatsApp (supuesto)
+coste_hora_administracion,17.00,EUR/h,Coste empresa por hora de administración
+margen_bruto_pct,25.0,%,Margen bruto medio sobre ventas (supuesto)

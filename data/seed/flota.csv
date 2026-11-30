@@ -1,0 +1,4 @@
+codigo,nombre,capacidad_cajas,etiqueta_dgt,jornada_inicio,jornada_fin,hipotetico,activo
+FA,Furgoneta A,30,ECO,07:00,15:00,false,true
+FB,Furgoneta B,30,C,07:00,15:00,false,true
+FC,Furgoneta C (hipotética),30,ECO,07:00,15:00,true,true

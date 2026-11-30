@@ -1,0 +1,31 @@
+codigo,nombre,tipo,zona_codigo,lat,lon,ventana_inicio,ventana_fin,cajas_media,prob_pedido,acceso,forma_pago,tarifa,telefono_whatsapp,email,alta,acepta_avisos,activo
+C001,Taberna La Esquina Demo,bar,CEN,40.4152,-3.7071,08:00,11:00,4,0.70,peatonal,GIRO-30,T1,+34600000001,c001@demo.invalid,2019-03-01,true,true
+C002,Restaurante Plaza Mayor Demo,restaurante,CEN,40.4155,-3.7074,09:00,12:00,8,0.60,peatonal,GIRO-30,T2,+34600000002,c002@demo.invalid,2015-05-12,true,true
+C003,Bar Los Arcos Demo,bar,CEN,40.4181,-3.7009,08:00,11:00,3,0.65,escaleras,CONTADO,T0,+34600000003,c003@demo.invalid,2021-09-20,true,true
+C004,Hotel Puerta Demo,hotel,CEN,40.4199,-3.7020,07:30,13:00,10,0.50,normal,GIRO-60,T2,+34600000004,c004@demo.invalid,2012-02-01,true,true
+C005,Vinoteca Sol Demo,vinoteca,CEN,40.4170,-3.7055,10:00,14:00,5,0.40,peatonal,TRANSF,T1,+34600000005,c005@demo.invalid,2020-06-15,false,true
+C006,Cafetería Iglesia Demo,cafeteria,CHA,40.4325,-3.7000,07:00,10:30,2,0.80,normal,CONTADO,T0,+34600000006,c006@demo.invalid,2022-01-10,true,true
+C007,Restaurante Olavide Demo,restaurante,CHA,40.4318,-3.7050,09:00,12:00,6,0.60,escaleras,GIRO-30,T1,+34600000007,c007@demo.invalid,2017-11-03,true,true
+C008,Bar Ríos Rosas Demo,bar,CHA,40.4410,-3.6990,08:00,11:00,3,0.70,normal,GIRO-30,T0,+34600000008,c008@demo.invalid,2023-04-18,true,true
+C009,Taberna Trafalgar Demo,bar,CHA,40.4300,-3.7010,08:00,11:00,4,0.55,normal,CONTADO,T0,+34600000009,c009@demo.invalid,2018-07-22,true,true
+C010,Restaurante Goya Demo,restaurante,SAL,40.4245,-3.6760,09:00,12:00,9,0.60,normal,GIRO-30,T2,+34600000010,c010@demo.invalid,2014-10-09,true,true
+C011,Hotel Velázquez Demo,hotel,SAL,40.4290,-3.6830,07:30,13:00,12,0.45,normal,GIRO-60,T2,+34600000011,c011@demo.invalid,2013-03-14,true,true
+C012,Vinoteca Lista Demo,vinoteca,SAL,40.4320,-3.6770,10:00,14:00,4,0.40,normal,TRANSF,T1,+34600000012,c012@demo.invalid,2019-12-02,true,true
+C013,Bar Diego de León Demo,bar,SAL,40.4350,-3.6740,08:00,11:00,3,0.65,escaleras,CONTADO,T0,+34600000013,c013@demo.invalid,2022-05-30,true,true
+C014,Restaurante Cuatro Caminos Demo,restaurante,TET,40.4470,-3.7040,09:00,12:00,6,0.55,normal,GIRO-30,T1,+34600000014,c014@demo.invalid,2016-08-08,true,true
+C015,Bar Estrecho Demo,bar,TET,40.4550,-3.7030,08:00,11:00,3,0.70,normal,CONTADO,T0,+34600000015,c015@demo.invalid,2021-02-25,true,true
+C016,Cafetería Castellana Demo,cafeteria,TET,40.4630,-3.6900,07:00,10:30,2,0.80,normal,GIRO-30,T0,+34600000016,c016@demo.invalid,2020-09-01,true,true
+C017,Restaurante Moraleja Demo,restaurante,ALC,40.5250,-3.6400,09:00,12:00,8,0.50,normal,GIRO-30,T1,+34600000017,c017@demo.invalid,2015-04-27,true,true
+C018,Hotel Alcobendas Demo,hotel,ALC,40.5400,-3.6350,07:30,13:00,11,0.45,normal,GIRO-60,T2,+34600000018,c018@demo.invalid,2014-06-16,true,true
+C019,Bar Marquesa Demo,bar,ALC,40.5480,-3.6410,08:00,11:00,4,0.65,normal,CONTADO,T0,+34600000019,c019@demo.invalid,2022-11-11,true,true
+C020,Asador Valdelasfuentes Demo,restaurante,ALC,40.5530,-3.6510,09:00,12:00,7,0.50,escaleras,GIRO-30,T1,+34600000020,c020@demo.invalid,2018-01-19,true,true
+C021,Bar Plaza Sanse Demo,bar,SSR,40.5550,-3.6250,08:00,11:00,3,0.70,normal,CONTADO,T0,+34600000021,c021@demo.invalid,2023-07-07,true,true
+C022,Restaurante Dehesa Demo,restaurante,SSR,40.5600,-3.6200,09:00,12:00,6,0.55,normal,GIRO-30,T1,+34600000022,c022@demo.invalid,2017-03-03,true,true
+C023,Vinoteca Sanse Demo,vinoteca,SSR,40.5520,-3.6300,10:00,14:00,4,0.35,normal,TRANSF,T1,+34600000023,c023@demo.invalid,2021-10-05,false,true
+C024,Bar Plaza Mayor Torrejón Demo,bar,TOR,40.4560,-3.4800,08:00,11:00,4,0.65,normal,CONTADO,T0,+34600000024,c024@demo.invalid,2026-10-01,true,true
+C025,Restaurante Parque Europa Demo,restaurante,TOR,40.4480,-3.4700,09:00,12:00,7,0.55,normal,GIRO-30,T1,+34600000025,c025@demo.invalid,2016-12-12,true,true
+C026,Hotel Torrejón Demo,hotel,TOR,40.4600,-3.4900,07:30,13:00,9,0.45,normal,GIRO-60,T2,+34600000026,c026@demo.invalid,2015-09-09,true,true
+C027,Cafetería Soto Demo,cafeteria,TOR,40.4510,-3.4850,07:00,10:30,2,0.80,normal,CONTADO,T0,+34600000027,c027@demo.invalid,2024-02-14,true,true
+C028,Restaurante Cervantes Demo,restaurante,ALH,40.4820,-3.3640,09:00,12:00,7,0.55,escaleras,GIRO-30,T1,+34600000028,c028@demo.invalid,2016-04-23,true,true
+C029,Bar Universidad Demo,bar,ALH,40.4810,-3.3680,08:00,11:00,3,0.70,normal,CONTADO,T0,+34600000029,c029@demo.invalid,2020-10-10,true,true
+C030,Parador Alcalá Demo,hotel,ALH,40.4840,-3.3600,07:30,13:00,10,0.40,normal,GIRO-60,T2,+34600000030,c030@demo.invalid,2013-05-05,true,true

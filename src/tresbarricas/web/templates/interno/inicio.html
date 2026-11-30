@@ -1,0 +1,6 @@
+{% extends "interno/base.html" %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<h1>Inicio</h1>
+<p class="muted">Hola, {{ user.nombre }}. Hoy es {{ hoy|fecha_larga }}.</p>
+{% endblock %}

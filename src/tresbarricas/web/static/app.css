@@ -1,0 +1,157 @@
+/* 3-BARRICAS · hoja de estilos única (móvil primero, sin librerías externas) */
+:root {
+  --tinta: #1d1d1f;
+  --secundario: #6e6e73;
+  --fondo: #fafaf7;
+  --superficie: #ffffff;
+  --borde: #e5e3dc;
+  --vino: #6b1e2e;
+  --vino-suave: #f3e8ea;
+  --azul: #1f5f8b;
+  --verde: #2e7d4f;
+  --ambar: #b7791f;
+  --rojo: #b42318;
+  --sans: -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+  --radio: 10px;
+}
+* { box-sizing: border-box; }
+html { font-size: 15px; }
+body { margin: 0; font-family: var(--sans); color: var(--tinta); background: var(--fondo); line-height: 1.5; }
+a { color: var(--vino); }
+a:hover { text-decoration: none; }
+h1, h2, h3 { line-height: 1.2; font-weight: 600; margin: 0 0 .6rem; }
+h1 { font-size: 22px; }
+h2 { font-size: 18px; }
+h3 { font-size: 16px; }
+p { margin: 0 0 .8rem; }
+small, .muted { color: var(--secundario); }
+code { background: var(--vino-suave); padding: 0 .25rem; border-radius: 4px; }
+img { max-width: 100%; height: auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Botones y formularios */
+.btn, button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 40px;
+  padding: .5rem 1rem; border-radius: 8px; border: 1px solid var(--vino); background: var(--vino); color: #fff;
+  font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+.btn:hover, button:hover { filter: brightness(1.1); }
+.btn.sec, button.sec { background: var(--superficie); color: var(--vino); }
+.btn.gris, button.gris { background: var(--superficie); color: var(--tinta); border-color: var(--borde); }
+.btn.rojo, button.rojo { background: var(--rojo); border-color: var(--rojo); }
+.btn.verde, button.verde { background: var(--verde); border-color: var(--verde); }
+.btn.grande, button.grande { min-height: 48px; font-size: 1.05rem; padding: .7rem 1.3rem; }
+button:disabled, .btn.disabled { opacity: .45; cursor: not-allowed; filter: none; }
+label { display: block; font-weight: 600; margin: .6rem 0 .2rem; }
+label.check { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; }
+input, select, textarea { font: inherit; width: 100%; padding: .5rem .6rem; border: 1px solid var(--borde);
+  border-radius: 8px; background: #fff; color: var(--tinta); min-height: 40px; }
+input[type=checkbox], input[type=radio] { width: auto; min-height: 0; margin-top: .3rem; }
+textarea { min-height: 90px; }
+.inline-form { display: inline; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .6rem 1rem; align-items: end; }
+.acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0; }
+
+/* Tarjetas, tablas, insignias */
+.card { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1rem 1.2rem; margin-bottom: 1rem; }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.grid-2 { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+.kpi { font-size: 1.8rem; font-weight: 700; }
+.kpi-label { color: var(--secundario); font-size: .9rem; }
+table { width: 100%; border-collapse: collapse; background: var(--superficie); }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--borde); vertical-align: top; }
+th { font-size: .85rem; color: var(--secundario); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-scroll { overflow-x: auto; }
+.badge { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.badge.verde { background: #e3f1e8; color: var(--verde); }
+.badge.ambar { background: #fbf0dc; color: var(--ambar); }
+.badge.rojo { background: #fbe4e2; color: var(--rojo); }
+.badge.azul { background: #e2edf5; color: var(--azul); }
+.badge.gris { background: #eeeeea; color: var(--secundario); }
+.aviso { border-left: 4px solid var(--ambar); background: #fdf7ea; padding: .6rem .9rem; border-radius: 6px; margin: .6rem 0; }
+.aviso.info { border-color: var(--azul); background: #eef4f9; }
+.aviso.ok { border-color: var(--verde); background: #ecf6ef; }
+.aviso.error { border-color: var(--rojo); background: #fcecea; }
+.nota-fija { font-size: .9rem; color: var(--secundario); font-style: italic; }
+.paginacion { display: flex; gap: .5rem; margin: .8rem 0; align-items: center; }
+.timeline { list-style: none; padding: 0; margin: 0; }
+.timeline li { padding: .3rem 0 .3rem 1.2rem; border-left: 2px solid var(--borde); position: relative; }
+.timeline li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--borde); position: absolute; left: -6px; top: .65rem; }
+.timeline li.hecho::before { background: var(--verde); }
+.timeline li.actual::before { background: var(--vino); }
+
+/* Interno: barra lateral de 232 px */
+.layout { display: flex; min-height: 100vh; }
+.sidebar { width: 232px; flex: 0 0 232px; background: var(--superficie); border-right: 1px solid var(--borde); padding: 1rem .8rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.sidebar .marca { font-weight: 800; letter-spacing: .02em; color: var(--vino); font-size: 1.2rem; }
+.sidebar .sub { color: var(--secundario); font-size: .85rem; margin-bottom: 1rem; }
+.sidebar nav a { display: block; padding: .4rem .6rem; border-radius: 6px; color: var(--tinta); text-decoration: none; }
+.sidebar nav a.activo, .sidebar nav a:hover { background: var(--vino-suave); color: var(--vino); }
+.sidebar .usuario { margin-top: 1rem; font-size: .85rem; color: var(--secundario); }
+.contenido { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.contenido main { padding: 1.2rem 1.5rem; max-width: 1200px; width: 100%; flex: 1; }
+.pie { padding: .8rem 1.5rem; color: var(--secundario); font-size: .85rem; border-top: 1px solid var(--borde); background: var(--superficie); }
+@media (max-width: 800px) {
+  .layout { flex-direction: column; }
+  .sidebar { width: 100%; height: auto; position: static; flex: none; }
+  .sidebar nav { display: flex; flex-wrap: wrap; gap: .2rem; }
+  .contenido main { padding: 1rem; }
+}
+
+/* Dos columnas de revisión */
+.revision { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 1000px) { .revision { grid-template-columns: 1fr 1fr; } }
+.revision .original { white-space: pre-wrap; }
+.zoom img { cursor: zoom-in; transition: transform .2s; transform-origin: top left; }
+.zoom.activo img { transform: scale(1.8); cursor: zoom-out; }
+.conf-alta { border-color: var(--verde) !important; }
+.conf-media { border-color: var(--ambar) !important; background: #fffaf0 !important; }
+.conf-baja { border-color: var(--rojo) !important; background: #fff5f4 !important; }
+
+/* Web pública */
+.pub-header { background: var(--superficie); border-bottom: 1px solid var(--borde); }
+.pub-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.logo { font-family: var(--serif); font-weight: 700; font-size: 1.6rem; letter-spacing: .08em; color: var(--vino); text-decoration: none; }
+.pub-nav a { margin-left: 1rem; color: var(--tinta); text-decoration: none; }
+.pub-nav a:hover { color: var(--vino); }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 1rem 1.2rem; }
+.hero { background: linear-gradient(180deg, var(--vino-suave), var(--fondo)); }
+.hero h1 { font-family: var(--serif); font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 700; max-width: 22ch; }
+.hero p { font-size: 1.15rem; color: var(--secundario); }
+.pub h2 { font-family: var(--serif); font-size: 1.6rem; }
+.bodegas-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.bodega-card { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1rem; text-decoration: none; color: var(--tinta); display: block; }
+.bodega-card:hover { border-color: var(--vino); }
+.bodega-card h3 { font-family: var(--serif); color: var(--vino); }
+.pasos { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); counter-reset: paso; }
+.paso { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1rem; }
+.paso::before { counter-increment: paso; content: counter(paso); display: inline-flex; width: 2rem; height: 2rem; border-radius: 50%; background: var(--vino); color: #fff; align-items: center; justify-content: center; font-weight: 700; margin-bottom: .5rem; }
+.producto { display: grid; grid-template-columns: 96px 1fr; gap: .8rem; align-items: center; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: .6rem; }
+.productos { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.pub-footer { background: #1d1d1f; color: #ddd; margin-top: 2rem; }
+.pub-footer a { color: #fff; }
+.pub-footer .moderacion { font-weight: 600; color: #fff; }
+.edad-capa { position: fixed; inset: 0; background: rgba(29,29,31,.85); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 1rem; }
+.edad-caja { background: var(--superficie); border-radius: 14px; padding: 2rem; max-width: 420px; text-align: center; }
+.edad-caja h2 { font-family: var(--serif); }
+
+/* Portal y conductor (móvil primero, botones de 48 px) */
+.movil { max-width: 720px; margin: 0 auto; padding: 1rem; }
+.movil .btn, .movil button { min-height: 48px; }
+.movil-header { background: var(--vino); color: #fff; padding: .8rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.movil-header a { color: #fff; }
+.movil-header .marca { font-weight: 800; letter-spacing: .05em; }
+.parada { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: .9rem; margin-bottom: .8rem; }
+.parada .cab { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
+.parada .orden { font-weight: 800; color: var(--vino); font-size: 1.2rem; }
+canvas.firma { width: 100%; height: 180px; border: 2px dashed var(--borde); border-radius: 8px; background: #fff; touch-action: none; }
+.chat { display: flex; flex-direction: column; gap: .5rem; }
+.burbuja { background: #dcf3e3; border-radius: 10px; padding: .5rem .8rem; max-width: 80%; align-self: flex-end; }
+.burbuja .meta { font-size: .75rem; color: var(--secundario); }
+.burbuja.omitida { background: #eee; color: var(--secundario); }
+.asistente-respuesta { white-space: pre-wrap; }
+details summary { cursor: pointer; font-weight: 600; }
+.mapa svg { width: 100%; height: auto; background: #fff; border: 1px solid var(--borde); border-radius: var(--radio); }
+.barra { height: 10px; background: var(--vino); border-radius: 5px; }
+.barra-fondo { background: var(--vino-suave); border-radius: 5px; }
