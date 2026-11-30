@@ -1,0 +1,73 @@
+{% extends "interno/base.html" %}
+{% block title %}Mensaje #{{ m.id }}{% endblock %}
+{% block content %}
+<p><a href="/pedidos/bandeja">← Bandeja</a></p>
+<h1>Mensaje #{{ m.id }} <span class="badge {{ m.estado|badge }}">{{ m.estado }}</span></h1>
+<div class="revision">
+  <section class="card">
+    <h2>Mensaje original</h2>
+    <p class="muted">{{ 'Audio transcrito' if m.canal == 'audio' else m.canal|capitalize }} · {{ m.remitente }} · {{ m.recibido_en|fecha_hora }}</p>
+    <blockquote class="original card" style="background:var(--fondo)">{{ m.texto }}</blockquote>
+    {% if interp.observaciones %}<p><strong>Observaciones de la IA:</strong> {{ interp.observaciones }}</p>{% endif %}
+    {% if interp.necesita_aclaracion %}<p><strong>Dudas:</strong> {{ interp.necesita_aclaracion|join('; ') }}</p>{% endif %}
+    {% for a in avisos %}<div class="aviso info">Aviso {{ a.plantilla }} ({{ a.estado }}): {{ a.texto }}</div>{% endfor %}
+    {% if pedido %}<p>Pedido: <a href="/pedidos/{{ pedido.numero }}">{{ pedido.numero }}</a> <span class="badge {{ pedido.estado|badge }}">{{ pedido.estado|estado }}</span></p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Pedido propuesto</h2>
+    {% if res %}
+      <p>Cliente detectado: <strong>{{ interp.cliente_detectado or 'ninguno' }}</strong>
+        {% if res.fecha_propuesta %} · entrega propuesta: <strong>{{ res.fecha_propuesta|fecha_larga }}</strong>{% endif %}
+        {% if interp.fecha_solicitada %} <span class="muted">(pedida: {{ interp.fecha_solicitada }})</span>{% endif %}</p>
+      <h3>Incidencias</h3>
+      {% for h in res.hallazgos %}<p><span class="badge {{ h.severidad|badge }}">{{ h.regla }} · {{ h.severidad }}</span> {{ h.mensaje }}</p>{% else %}<p><span class="badge verde">Sin incidencias</span></p>{% endfor %}
+      {% if sugerencia %}<div class="aviso info">Sugerencia: último pedido {{ sugerencia.numero }} ({% for l in sugerencia.lineas %}{{ l.bultos }} × {{ l.articulo.denominacion }}{{ ', ' if not loop.last else '' }}{% endfor %}). <a href="?usar=sugerencia">Usarlo como propuesta</a></div>{% endif %}
+
+      {% if interp.es_pedido and interp.cliente_detectado %}
+      <form method="post" action="/pedidos/bandeja/{{ m.id }}/crear" id="form-pedido">
+        <table>
+          <thead><tr><th>Texto</th><th>Artículo</th><th>Cajas</th><th>Confianza</th></tr></thead>
+          <tbody>
+          {% for l in lineas + [{'texto_original': '(nueva línea)', 'articulo_codigo': None, 'bultos': None, 'confianza': None}] %}
+            {% set i = loop.index0 %}
+            <tr>
+              <td><small>{{ l.texto_original }}</small></td>
+              <td><select name="art_{{ i }}" aria-label="Artículo línea {{ loop.index }}"><option value="">—</option>
+                {% for a in articulos %}<option value="{{ a.codigo }}" {{ 'selected' if l.articulo_codigo == a.codigo else '' }}>{{ a.denominacion }}</option>{% endfor %}</select></td>
+              <td><input name="bultos_{{ i }}" type="number" min="0" value="{{ l.bultos if l.bultos is not none else '' }}" style="width:5rem" aria-label="Cajas línea {{ loop.index }}"></td>
+              <td>{% if l.confianza is not none %}<span class="badge {{ 'verde' if l.confianza >= 0.8 else 'rojo' }}">{{ l.confianza|num(2) }}</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <div class="form-row">
+          <div><label for="fecha">Fecha de entrega</label><input id="fecha" name="fecha" type="date" value="{{ res.fecha_propuesta.isoformat() if res.fecha_propuesta else '' }}"></div>
+          <div><label class="check"><input type="checkbox" name="urgente" value="1"> <span>Urgente (siguiente laborable)</span></label></div>
+          <div><label class="check"><input type="checkbox" name="confirmar" value="1" checked> <span>Confirmar al crear</span></label></div>
+        </div>
+        <label for="observaciones">Observaciones</label>
+        <input id="observaciones" name="observaciones" value="{{ interp.observaciones }}">
+        {% if m.estado in ['nuevo', 'interpretado'] %}
+        <div class="acciones">
+          <button type="submit">Crear pedido</button>
+          {% if destino %}<button type="submit" formaction="/pedidos/bandeja/{{ m.id }}/unir" class="sec" name="pedido_id" value="{{ destino.id }}">Unir con {{ destino.numero }}</button>{% elif res.union_con %}<span class="muted">Se propone unir con el {{ res.union_con.numero }}: conviértelo primero.</span>{% endif %}
+        </div>
+        {% endif %}
+      </form>
+      {% endif %}
+      {% if m.estado in ['nuevo', 'interpretado'] %}
+      <div class="acciones">
+        <form method="post" action="/pedidos/bandeja/{{ m.id }}/aclaracion" class="inline-form"><button type="submit" class="gris">Pedir aclaración</button></form>
+        <form method="post" action="/pedidos/bandeja/{{ m.id }}/descartar" class="inline-form">
+          {% if not interp.cliente_detectado %}<input type="hidden" name="crear_alta" value="1">{% endif %}
+          <button type="submit" class="rojo">Descartar{% if not interp.cliente_detectado %} y crear alta{% endif %}</button>
+        </form>
+      </div>
+      {% endif %}
+    {% else %}
+      <p class="muted">Mensaje {{ m.estado }}.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

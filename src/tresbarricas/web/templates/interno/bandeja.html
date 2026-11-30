@@ -1,0 +1,31 @@
+{% extends "interno/base.html" %}
+{% block title %}Bandeja de pedidos{% endblock %}
+{% block content %}
+<h1>Bandeja de pedidos</h1>
+<p class="muted">Mensajes de WhatsApp, audios transcritos y correos. La IA propone el pedido; una persona lo revisa y decide.</p>
+<div class="acciones">
+  <form method="post" action="/pedidos/bandeja/demo" class="inline-form"><button type="submit" class="sec">Cargar 12 mensajes de demostración</button></form>
+</div>
+<div class="tabla-scroll">
+<table>
+  <thead><tr><th>Hora</th><th>Canal</th><th>Remitente</th><th>Mensaje</th><th>Propuesta</th><th>Reglas</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for m in mensajes %}
+    {% set r = resultados.get(m.id) %}
+    {% set i = m.interpretacion_json or {} %}
+    <tr>
+      <td>{{ m.recibido_en.strftime('%H:%M') }}</td>
+      <td>{{ 'audio transcrito' if m.canal == 'audio' else m.canal }}</td>
+      <td>{{ m.remitente }}{% if i.cliente_detectado %}<br><small class="muted">{{ i.cliente_detectado }}</small>{% endif %}</td>
+      <td><a href="/pedidos/bandeja/{{ m.id }}">{{ m.texto[:80] }}{{ '…' if m.texto|length > 80 else '' }}</a></td>
+      <td>{% if i.es_pedido %}{{ (i.lineas or [])|length }} línea(s){% if r and r.fecha_propuesta %} · {{ r.fecha_propuesta|fecha }}{% endif %}{% elif i %}No es pedido{% endif %}</td>
+      <td>{% if r %}{% for h in r.hallazgos %}<span class="badge {{ h.severidad|badge }}">{{ h.regla }}</span> {% else %}<span class="badge verde">sin incidencias</span>{% endfor %}{% endif %}</td>
+      <td><span class="badge {{ m.estado|badge }}">{{ m.estado }}</span></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">La bandeja está vacía. Carga los 12 mensajes de demostración.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
