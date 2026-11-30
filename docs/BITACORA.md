@@ -77,3 +77,9 @@ El escenario 2 recorre un 20 % menos de km que el 1, pero aplaza 4 pedidos más,
 14. **Numeración de albaranes:** los digitales usan `A26-{id de entrega:06d}`. Podrían coincidir con los de papel de la demo (`A26-000101`–`A26-000120`) a partir de la entrega 101. En el prototipo no ocurre, pero conviene separar las series antes de un piloto.
 15. **Zona horaria:** se usa la hora local del equipo. Europe/Madrid exigiría el paquete `tzdata` en Windows, que no está en la lista blanca.
 16. **Web pública:** las páginas legales y de contacto se muestran sin la capa de edad.
+
+## Bitácora v3 (motor de rutas con IA)
+
+| Fecha | Fase | Qué se hizo | Tests |
+|---|---|---|---|
+| 2026-11-30 | G0 | Inspección: `docs/MAPA_CODIGO_v2.md` (módulos, tablas con nombres reales —el pedido es `Pedido`—, rutas, 151 tests y las tres pruebas de la v2 que condicionan la v3: permisos de todas las rutas, sin clientes HTTP en `src/`, sin «geolocation» en `static/`) y decisiones de encaje: base aparte para el mundo v3, clientes `C001`–`C090` con teléfono `+346000000NN`, llamadas con `canal='audio'` y `origen='llamada'`, aprobar `plan_v3` genera el `plan_reparto` v2 para la app del conductor | 152 passed |
