@@ -44,6 +44,11 @@ class Settings:
     solver_seconds: float
     solver_no_improvement: int
     mock_latency_ms: int
+    mundo: str = "v3"
+    whisper_model: str = "small"
+    retencion_audio_dias: int = 30
+    webhook_token: str = ""
+    google_maps_key: str = ""
 
     @property
     def seed_dir(self) -> Path:
@@ -62,11 +67,36 @@ class Settings:
     def albaranes_demo_dir(self) -> Path:
         return self.data_dir / "albaranes_demo"
 
+    # --- v3 ---
+    @property
+    def osm_dir(self) -> Path:
+        return self.data_dir / "osm"
+
+    @property
+    def grafo_dir(self) -> Path:
+        """Grafo activo: el de OpenStreetMap si existe; `BARRICAS_GRAFO_DIR` lo fuerza (tests)."""
+        forzado = os.environ.get("BARRICAS_GRAFO_DIR")
+        return Path(forzado) if forzado else self.osm_dir / "grafo"
+
+    @property
+    def motor_dir(self) -> Path:
+        return self.data_dir / "motor"
+
+    @property
+    def modelos_dir(self) -> Path:
+        return self.data_dir / "modelos"
+
+    @property
+    def llamadas_dir(self) -> Path:
+        return self.data_dir / "llamadas"
+
 
 def load_settings() -> Settings:
     env = os.environ
     data_dir = Path(env.get("BARRICAS_DATA_DIR") or (PROJECT_ROOT / "data")).resolve()
-    db_url = env.get("BARRICAS_DB_URL") or f"sqlite:///{(data_dir / 'tresbarricas.sqlite3').as_posix()}"
+    mundo = (env.get("BARRICAS_MUNDO", "v3") or "v3").lower()
+    fichero_db = "tresbarricas_v3.sqlite3" if mundo == "v3" else "tresbarricas.sqlite3"
+    db_url = env.get("BARRICAS_DB_URL") or f"sqlite:///{(data_dir / fichero_db).as_posix()}"
     return Settings(
         ai_provider=env.get("BARRICAS_AI_PROVIDER", "mock") or "mock",
         anthropic_api_key=env.get("ANTHROPIC_API_KEY", ""),
@@ -81,6 +111,11 @@ def load_settings() -> Settings:
         solver_seconds=float(env.get("BARRICAS_SOLVER_SECONDS", "10") or 10),
         solver_no_improvement=int(env.get("BARRICAS_SOLVER_NO_IMPROVEMENT", "2000") or 2000),
         mock_latency_ms=int(env.get("BARRICAS_MOCK_LATENCY_MS", "400") or 400),
+        mundo=mundo,
+        whisper_model=env.get("BARRICAS_WHISPER_MODEL", "small") or "small",
+        retencion_audio_dias=int(env.get("BARRICAS_RETENCION_AUDIO_DIAS", "30") or 30),
+        webhook_token=env.get("BARRICAS_WEBHOOK_TOKEN", "") or "",
+        google_maps_key=env.get("BARRICAS_GOOGLE_MAPS_KEY", "") or "",
     )
 
 

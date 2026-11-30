@@ -42,12 +42,23 @@ def _login_conductor(login, par):
 
 
 def test_sin_geolocalizacion_en_static():
+    vendor = Path(STATIC_DIR) / "vendor"
     for f in Path(STATIC_DIR).rglob("*"):
+        if vendor in f.parents:
+            continue  # Leaflet (terceros) trae `map.locate`, que nunca se llama (ver test siguiente)
         if f.is_file() and f.suffix in {".js", ".html", ".css", ".svg"}:
             assert "geolocation" not in f.read_text(encoding="utf-8").lower(), f
     tpl = Path(STATIC_DIR).parent / "templates"
     for f in tpl.rglob("*.html"):
         assert "geolocation" not in f.read_text(encoding="utf-8").lower(), f
+
+
+def test_nuestro_codigo_no_usa_locate_de_leaflet():
+    tpl = Path(STATIC_DIR).parent / "templates"
+    ficheros = [f for f in Path(STATIC_DIR).rglob("*.js") if "vendor" not in f.parts] + list(tpl.rglob("*.html"))
+    for f in ficheros:
+        texto = f.read_text(encoding="utf-8")
+        assert ".locate(" not in texto and "locationfound" not in texto.lower(), f
 
 
 def test_hoja_del_dia(login, plan_aprobado):

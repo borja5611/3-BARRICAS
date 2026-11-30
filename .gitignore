@@ -8,3 +8,8 @@ __pycache__/
 # Generados por `python tasks.py demo-data` (deterministas; se regeneran)
 data/albaranes_demo/*
 !data/albaranes_demo/.gitkeep
+# v3: datos descargados o generados (se regeneran con python tasks.py datos-* / demo-v3 / entrenar)
+data/osm/
+data/motor/
+data/modelos/
+data/llamadas/
