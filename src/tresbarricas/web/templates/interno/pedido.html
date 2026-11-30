@@ -1,0 +1,51 @@
+{% extends "interno/base.html" %}
+{% block title %}Pedido {{ p.numero }}{% endblock %}
+{% block content %}
+<p><a href="/pedidos">← Pedidos</a></p>
+<h1>Pedido {{ p.numero }} {% if p.urgente %}<span class="badge rojo">urgente</span>{% endif %}</h1>
+<p><span class="badge {{ p.estado|badge }}">{{ p.estado|estado }}</span>
+  <span class="muted">{{ p.cliente_codigo }} · {{ p.cliente.nombre }} · canal {{ p.canal }} · creado {{ p.creado_en|fecha_hora }}</span></p>
+<div class="grid-2">
+  <div class="card">
+    <h2>Líneas</h2>
+    <table>
+      <thead><tr><th>Artículo</th><th class="num">Bultos</th><th class="num">Uds</th><th class="num">Precio ud.</th><th class="num">Importe</th></tr></thead>
+      <tbody>
+        {% for l in p.lineas %}<tr><td>{{ l.articulo_codigo }} · {{ l.articulo.denominacion }}</td><td class="num">{{ l.bultos }}</td><td class="num">{{ l.unidades }}</td><td class="num">{{ l.precio_unidad|eur }}</td><td class="num">{{ l.importe|eur }}</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><th>Total</th><th class="num">{{ p.total_cajas }} cajas</th><th></th><th></th><th class="num">{{ p.importe_base|eur }}</th></tr></tfoot>
+    </table>
+    <p style="margin-top:.6rem">Entrega prevista: <strong>{{ p.fecha_entrega|fecha_larga if p.fecha_entrega else '—' }}</strong>
+      {% if p.confirmado_por %}<br><span class="muted">Confirmado por {{ p.confirmado_por }} el {{ p.confirmado_en|fecha_hora }}</span>{% endif %}</p>
+    {% if p.observaciones %}<p class="muted">Observaciones: {{ p.observaciones }}</p>{% endif %}
+    {% if puede_gestionar %}
+    <div class="acciones">
+      {% if p.estado in ['RECIBIDO', 'PENDIENTE_CONFIRMACION'] %}
+      <form method="post" action="/pedidos/{{ p.numero }}/confirmar" class="inline-form"><button class="verde" type="submit">Confirmar pedido</button></form>
+      {% endif %}
+      {% if p.estado == 'PENDIENTE_CONFIRMACION' %}
+      <form method="post" action="/pedidos/{{ p.numero }}/rechazar" class="inline-form" data-confirm="¿Rechazar el pedido?"><button class="rojo" type="submit">Rechazar</button></form>
+      {% endif %}
+      {% if p.estado in ['RECIBIDO', 'PENDIENTE_CONFIRMACION', 'CONFIRMADO'] and not p.urgente %}
+      <form method="post" action="/pedidos/{{ p.numero }}/urgente" class="inline-form"><button class="sec" type="submit">Marcar urgente</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h2>Línea de tiempo</h2>
+    <ul class="timeline">{% for t in timeline %}<li class="{{ t.clase }}">{{ t.texto }}</li>{% endfor %}</ul>
+    {% for par in paradas %}
+      <p class="muted">Plan #{{ par.plan_id }} · {{ par.vehiculo_codigo }} vuelta {{ par.vuelta }} · parada {{ par.orden }} · llegada prevista {{ par.llegada_prevista }}{% if par.franja_aviso_inicio %} · franja avisada {{ par.franja_aviso_inicio }}–{{ par.franja_aviso_fin }}{% endif %}</p>
+    {% endfor %}
+    <h3>Incidencias</h3>
+    {% for i in incidencias %}
+      <p><span class="badge {{ (i.severidad if i.estado == 'abierta' else i.estado)|badge }}">{{ i.regla }}</span> {{ i.mensaje }} <span class="muted">· {{ i.estado }}</span></p>
+    {% else %}<p class="muted">Sin incidencias.</p>{% endfor %}
+    <h3>Avisos al cliente</h3>
+    {% for a in avisos %}<p><span class="badge {{ a.estado|badge }}">{{ a.plantilla }}</span> {{ a.texto }}</p>{% else %}<p class="muted">Ninguno.</p>{% endfor %}
+    <h3>Actividad</h3>
+    <ul class="timeline">{% for h in actividad %}<li class="hecho">{{ h.fecha|fecha_hora }} · {{ h.usuario }} · {{ h.accion }}</li>{% endfor %}</ul>
+  </div>
+</div>
+{% endblock %}
