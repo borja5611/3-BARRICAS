@@ -1,0 +1,35 @@
+{% extends "conductor/base.html" %}
+{% block title %}Entregar{% endblock %}
+{% block content %}
+<p><a href="/conductor">← Hoja del día</a></p>
+<h1>Entregar · {{ par.cliente.nombre }}</h1>
+<p class="muted">Pedido {{ par.pedido.numero }} · {{ par.pedido.total_cajas }} cajas</p>
+<form method="post" action="/conductor/parada/{{ par.id }}/entregar" enctype="multipart/form-data" id="form-entrega" data-parada="{{ par.id }}">
+  <div class="card">
+    <h2>Cajas entregadas</h2>
+    {% for l in par.pedido.lineas %}
+    <div class="form-row">
+      <div><label for="c-{{ l.articulo_codigo }}">{{ l.articulo.denominacion }}</label>
+        <input id="c-{{ l.articulo_codigo }}" name="cajas:{{ l.articulo_codigo }}" type="number" min="0" max="{{ l.bultos }}" value="{{ l.bultos }}" inputmode="numeric"></div>
+      <div class="muted">pedidas: {{ l.bultos }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <label for="receptor">Nombre de quien recibe</label>
+    <input id="receptor" name="receptor" autocomplete="off">
+    <label for="lienzo">Firma</label>
+    <canvas id="lienzo" class="firma" width="600" height="180" aria-label="Recuadro para la firma"></canvas>
+    <input type="hidden" name="firma" id="firma">
+    <div class="acciones"><button type="button" class="gris" id="borrar-firma">Borrar firma</button></div>
+    <label for="foto">Foto (opcional)</label>
+    <input id="foto" name="foto" type="file" accept="image/*" capture="environment">
+    <label for="incidencia">Incidencia</label>
+    <select id="incidencia" name="incidencia">{% for i in incidencias %}<option value="{{ i }}">{{ i }}</option>{% endfor %}</select>
+    <label for="observaciones">Observaciones</label>
+    <textarea id="observaciones" name="observaciones"></textarea>
+  </div>
+  <div id="mensaje-entrega" class="aviso" hidden></div>
+  <button type="submit" class="grande verde" style="width:100%">Registrar entrega</button>
+</form>
+{% endblock %}

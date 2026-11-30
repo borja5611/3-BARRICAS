@@ -1,0 +1,26 @@
+{% extends "conductor/base.html" %}
+{% block content %}
+<h1>Hoja del día · {{ user.vehiculo_codigo }}</h1>
+{% if not plan %}
+<p>No hay un plan aprobado con paradas para tu furgoneta.</p>
+<p class="muted">La hoja aparece cuando el jefe de almacén aprueba el plan de reparto.</p>
+{% else %}
+<p class="muted">{{ plan.fecha|fecha_larga }} · {{ paradas|length }} paradas</p>
+{% for par in paradas %}
+<div class="parada" id="parada-{{ par.id }}">
+  <div class="cab"><span class="orden">{{ par.vuelta }}.{{ par.orden }}</span><span class="badge {{ par.estado|badge }}">{{ par.estado.replace('_', ' ') }}</span></div>
+  <h2 style="margin:.2rem 0">{{ par.cliente.nombre }}</h2>
+  <p class="muted" style="margin:0">{{ zonas.get(par.cliente.zona_codigo, par.cliente.zona_codigo) }} · ventana {{ par.cliente.ventana_inicio }}–{{ par.cliente.ventana_fin }} · acceso {{ par.cliente.acceso }}</p>
+  <p style="margin:.3rem 0">{{ par.pedido.total_cajas }} cajas · llegada prevista <strong>{{ par.llegada_prevista }}</strong> · pedido {{ par.pedido.numero }}</p>
+  {% if par.estado in ['pendiente', 'en_camino'] %}
+  <div class="acciones">
+    {% if par.estado == 'pendiente' %}
+    <form method="post" action="/conductor/parada/{{ par.id }}/camino" class="inline-form"><button type="submit" class="sec grande">Voy de camino</button></form>
+    {% endif %}
+    <a class="btn grande" href="/conductor/parada/{{ par.id }}">Entregar</a>
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}
