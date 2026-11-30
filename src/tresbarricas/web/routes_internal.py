@@ -254,6 +254,15 @@ async def editar(
         valor = form.get("valor", "").strip()
         if p.unidad == "HH:MM":
             valor = _hhmm(valor)
+        elif "|" in p.unidad:  # valores cerrados (p. ej. fin_ruta = almacen|ultima_parada|punto)
+            if valor not in p.unidad.split("|"):
+                raise HTTPException(422, f"Valor no válido: {valor}. Opciones: {p.unidad.replace('|', ', ')}")
+        elif p.unidad == "grados":  # coordenadas: vacías o con signo
+            if valor:
+                try:
+                    valor = str(Decimal(valor.replace(",", ".")))
+                except InvalidOperation:
+                    raise HTTPException(422, f"Coordenada no válida: {valor}") from None
         else:
             valor = str(_decimal(valor))
         poner(p, "valor", valor)

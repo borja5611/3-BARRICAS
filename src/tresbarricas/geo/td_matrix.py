@@ -88,7 +88,7 @@ def resolver_td(
         pasadas.append({
             "pasada": k,
             "franjas": sorted({perfiles.hhmm_franja(f) for f in franjas}),
-            "cambio_max_min": None if cambio is None else round(cambio, 1),
+            "cambio_max_min": None if cambio is None else round(float(cambio), 1),
         })
         resultado = ResultadoTD(sol, m, seg, pasadas)
         if cambio is not None and cambio <= tolerancia_min:
