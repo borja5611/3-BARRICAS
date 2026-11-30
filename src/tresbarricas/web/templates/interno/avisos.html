@@ -1,0 +1,59 @@
+{% extends "interno/base.html" %}
+{% block title %}Avisos a clientes{% endblock %}
+{% block content %}
+<h1>Avisos a clientes</h1>
+<div class="aviso info">Bandeja de salida simulada: solo mensajes de servicio (categoría <em>utility</em> de WhatsApp Business), solo a clientes que lo aceptan. <strong>Ningún mensaje sale de la máquina.</strong></div>
+<div class="grid">
+  <div class="card"><div class="kpi">{{ n_mensajes|num }}</div><div class="kpi-label">Mensajes en bandeja o marcados como enviados</div></div>
+  <div class="card"><div class="kpi">{{ coste|eur(2) }}</div><div class="kpi-label">Coste estimado ({{ tarifa|num(4) }} €/mensaje, tarifa utility de referencia en España 2026; verificar tarifa vigente)</div></div>
+  <div class="card"><div class="kpi">{{ omitidas|num }}</div><div class="kpi-label">Omitidos sin consentimiento</div></div>
+</div>
+<form method="get" action="/avisos" class="form-row card">
+  <div><label for="plantilla">Plantilla</label><select id="plantilla" name="plantilla"><option value="">Todas</option>{% for k in plantillas %}<option value="{{ k }}" {{ 'selected' if f_plantilla == k else '' }}>{{ k }}</option>{% endfor %}</select></div>
+  <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>{% for e in estados %}<option value="{{ e }}" {{ 'selected' if f_estado == e else '' }}>{{ e.replace('_', ' ') }}</option>{% endfor %}</select></div>
+  <div><label for="cliente">Cliente (vista tipo chat)</label><select id="cliente" name="cliente"><option value="">Todos</option>{% for c in clientes %}<option value="{{ c.codigo }}" {{ 'selected' if f_cliente == c.codigo else '' }}>{{ c.codigo }} · {{ c.nombre }}</option>{% endfor %}</select></div>
+  <div><button type="submit">Filtrar</button></div>
+</form>
+
+{% if cli %}
+<div class="card">
+  <h2>Conversación con {{ cli.nombre }} <small class="muted">{{ cli.telefono_whatsapp }} · {{ 'acepta avisos' if cli.acepta_avisos else 'no acepta avisos' }}</small></h2>
+  <div class="chat">
+    {% for n in chat %}
+    <div class="burbuja {{ 'omitida' if n.estado == 'omitida_sin_consentimiento' else '' }}">
+      {{ n.texto }}
+      <div class="meta">{{ n.creada_en|fecha_hora }} · {{ n.plantilla }} · {{ n.estado.replace('_', ' ') }}</div>
+    </div>
+    {% else %}<p class="muted">Sin avisos.</p>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="tabla-scroll">
+<table>
+  <thead><tr><th>Fecha</th><th>Cliente</th><th>Plantilla</th><th>Texto</th><th>Estado</th><th>Relación</th><th></th></tr></thead>
+  <tbody>
+  {% for n in filas %}
+    <tr>
+      <td>{{ n.creada_en|fecha_hora }}</td>
+      <td>{% if n.cliente_codigo %}<a href="/avisos?cliente={{ n.cliente_codigo }}">{{ n.cliente_codigo }}</a>{% else %}—{% endif %}</td>
+      <td>{{ n.plantilla }}</td>
+      <td>{{ n.texto }}</td>
+      <td><span class="badge {{ n.estado|badge }}">{{ n.estado.replace('_', ' ') }}</span></td>
+      <td><small>{{ n.relacion }}</small></td>
+      <td>{% if n.estado == 'en_bandeja' %}<form method="post" action="/avisos/{{ n.id }}/enviado" class="inline-form"><button type="submit" class="gris">Marcar enviado (simulado)</button></form>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">No hay avisos.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if paginas > 1 %}
+<div class="paginacion">
+  {% if pagina > 1 %}<a class="btn gris" href="?plantilla={{ f_plantilla }}&estado={{ f_estado }}&cliente={{ f_cliente }}&pagina={{ pagina - 1 }}">Anterior</a>{% endif %}
+  <span>Página {{ pagina }} de {{ paginas }}</span>
+  {% if pagina < paginas %}<a class="btn gris" href="?plantilla={{ f_plantilla }}&estado={{ f_estado }}&cliente={{ f_cliente }}&pagina={{ pagina + 1 }}">Siguiente</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
