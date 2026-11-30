@@ -137,7 +137,8 @@ def evaluar(
             ok = False
         b = linea.get("bultos")
         if not (isinstance(b, int) and not isinstance(b, bool) and b > 0):
-            out.append(Hallazgo("P03", f'Cantidad no válida en "{texto}"'))
+            if art is not None or b is not None:  # sin artículo ni cantidad basta con P02 (p. ej. «lo de siempre»)
+                out.append(Hallazgo("P03", f'Cantidad no válida en "{texto}"'))
             ok = False
         conf = linea.get("confianza")
         if conf is not None and float(conf) < umbral:

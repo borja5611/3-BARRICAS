@@ -1,0 +1,20 @@
+{% extends "interno/base.html" %}
+{% block title %}Retención de audios{% endblock %}
+{% block content %}
+<p><a href="/llamadas">← Llamadas</a></p>
+<h1>Retención de audios ({{ dias }} días)</h1>
+<p class="muted">Los audios vencidos no se borran solos. Al eliminarlos se conserva la transcripción.</p>
+<table>
+  <thead><tr><th>#</th><th>Recibida</th><th>Teléfono</th><th>Clasificación</th></tr></thead>
+  <tbody>
+  {% for ll in vencidas %}<tr><td><a href="/llamadas/{{ ll.id }}">{{ ll.id }}</a></td><td>{{ ll.recibida_en|fecha_hora }}</td><td>{{ ll.telefono or '—' }}</td><td>{{ ll.clasificacion or '—' }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">No hay audios vencidos.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% if puede and vencidas %}
+<form method="post" action="/llamadas/retencion" class="card">
+  <label class="check"><input type="checkbox" name="confirmo" value="si"> Confirmo que quiero eliminar {{ vencidas|length }} audios vencidos (no se puede deshacer; la transcripción se conserva).</label>
+  <div class="acciones"><button type="submit" class="rojo">Eliminar audios vencidos</button></div>
+</form>
+{% endif %}
+{% endblock %}

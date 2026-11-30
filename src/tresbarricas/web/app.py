@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import audit, auth, db, utils
-from . import routes_auth, routes_customers, routes_insights, routes_documents, routes_driver, routes_notify, routes_inbox, routes_internal, routes_orders, routes_portal, routes_public, routes_routes, routes_v3_rutas
+from . import routes_auth, routes_customers, routes_insights, routes_documents, routes_driver, routes_notify, routes_inbox, routes_internal, routes_orders, routes_portal, routes_public, routes_routes, routes_v3_llamadas, routes_v3_rutas
 from .templating import STATIC_DIR, render
 
 log = logging.getLogger("tresbarricas")
@@ -38,6 +38,12 @@ app.include_router(routes_notify.router)
 app.include_router(routes_customers.router)
 app.include_router(routes_insights.router)
 app.include_router(routes_v3_rutas.router)
+app.include_router(routes_v3_llamadas.router)
+
+# Carpeta vigilada de llamadas (12.1); los tests la desactivan con BARRICAS_VIGILAR_LLAMADAS=0
+from ..calls import vigilante  # noqa: E402
+
+vigilante.arrancar()
 
 
 # ---------------------------------------------------------------------------

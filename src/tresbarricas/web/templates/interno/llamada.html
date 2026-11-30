@@ -1,0 +1,28 @@
+{% extends "interno/base.html" %}
+{% block title %}Llamada #{{ ll.id }}{% endblock %}
+{% block content %}
+<p><a href="/llamadas">← Llamadas</a></p>
+<h1>Llamada #{{ ll.id }} {% if ll.clasificacion %}<span class="badge {{ {'pedido': 'verde', 'queja': 'rojo', 'consulta': 'azul'}.get(ll.clasificacion, 'gris') }}">{{ ll.clasificacion }}</span>{% endif %} <span class="badge {{ 'rojo' if ll.estado == 'error' else 'gris' }}">{{ ll.estado }}</span></h1>
+<p class="muted">{{ ll.telefono or 'Teléfono desconocido' }} · {{ ll.recibida_en|fecha_hora }} · {{ ll.origen }}{% if ll.duracion_s %} · {{ ll.duracion_s|num(0) }} s{% endif %}</p>
+{% if ll.estado == 'error' %}<div class="aviso error">{{ (ll.segmentos_json or [{}])[0].get('error', 'No se ha podido transcribir.') }}</div>{% endif %}
+<div class="revision">
+  <section class="card"><h2>Transcripción</h2>{% include "interno/_llamada_tarjeta.html" %}</section>
+  <section class="card">
+    <h2>Resultado</h2>
+    {% if ll.clasificacion == 'pedido' and m %}
+      <p>Pedido propuesto para <strong>{{ interp.cliente_detectado or 'remitente no reconocido' }}</strong>:</p>
+      <ul>{% for l in interp.lineas or [] %}<li>{{ l.bultos if l.bultos is not none else '¿?' }} × {{ l.articulo_codigo or 'sin identificar' }} <small class="muted">«{{ l.texto_original }}»</small></li>{% endfor %}</ul>
+      {% if interp.necesita_aclaracion %}<p><strong>Dudas:</strong> {{ interp.necesita_aclaracion|join('; ') }}</p>{% endif %}
+      <p><a class="btn" href="/pedidos/bandeja/{{ m.id }}">Revisar en la bandeja</a></p>
+    {% elif ll.clasificacion == 'queja' %}
+      <p>Se ha abierto una incidencia para administración.</p>
+    {% elif ll.clasificacion == 'consulta' %}
+      <p>Consulta: la atiende una persona (no se crea pedido).</p>
+    {% elif ll.clasificacion == 'otro' %}
+      <p>No es un pedido. Si el número no es de un cliente, se crea una <a href="/altas">solicitud de alta</a>.</p>
+    {% endif %}
+    <p class="muted">La IA propone, una persona decide.</p>
+  </section>
+</div>
+<script src="/static/llamadas.js" defer></script>
+{% endblock %}

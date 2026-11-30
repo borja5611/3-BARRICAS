@@ -1,0 +1,14 @@
+{% extends "interno/base.html" %}
+{% block title %}Aviso de grabación de llamadas{% endblock %}
+{% block content %}
+<p><a href="/llamadas">← Llamadas</a></p>
+<h1>Aviso de grabación de llamadas</h1>
+<p class="aviso error"><strong>BORRADOR — revisar con asesoría</strong></p>
+<h2>Texto de locución recomendado</h2>
+<blockquote class="card">{{ texto }}</blockquote>
+<ul>
+  <li>La transcripción se hace en este equipo; el audio no se envía a servicios externos.</li>
+  <li>Los audios se conservan {{ retencion }} días (<code>BARRICAS_RETENCION_AUDIO_DIAS</code>). No se borran solos: una persona los elimina en <a href="/llamadas/retencion">Retención</a>; la transcripción se conserva.</li>
+  <li>Solo se usan para gestionar el pedido o la incidencia de quien llama.</li>
+</ul>
+{% endblock %}

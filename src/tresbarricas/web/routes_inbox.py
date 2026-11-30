@@ -60,7 +60,8 @@ def mensaje(mid: int, request: Request, user: Usuario = Depends(requiere), sessi
     if res is not None and res.union_con and res.union_con["tipo"] == "pedido":
         destino = session.get(Pedido, res.union_con["id"])
     sugerencia = None
-    if res is not None and interp.get("es_pedido") and not interp.get("lineas"):
+    sin_concretar = any(lin.get("texto_original") == "lo de siempre" for lin in interp.get("lineas") or [])
+    if res is not None and interp.get("es_pedido") and (not interp.get("lineas") or sin_concretar):
         sugerencia = parser.sugerencia_ultimo_pedido(session, interp.get("cliente_detectado"))
     articulos = session.scalars(select(Articulo).where(Articulo.activo.is_(True)).order_by(Articulo.denominacion)).all()
     avisos = session.scalars(select(Notificacion).where(Notificacion.relacion == f"mensaje:{m.id}")).all()
@@ -70,9 +71,18 @@ def mensaje(mid: int, request: Request, user: Usuario = Depends(requiere), sessi
             {"texto_original": "(sugerencia)", "articulo_codigo": lp.articulo_codigo, "bultos": lp.bultos, "confianza": 1.0}
             for lp in sugerencia.lineas
         ]
+    llamada = segmentos = None
+    if interp.get("origen") == "llamada" and interp.get("llamada_id"):
+        from ..calls import pipeline as llamadas
+        from ..models import Llamada
+
+        llamada = session.get(Llamada, int(interp["llamada_id"]))
+        segmentos = llamadas.resaltar(llamada, interp) if llamada else None
     return render(
         request,
         "interno/mensaje.html",
+        llamada=llamada,
+        segmentos=segmentos,
         m=m,
         interp=interp,
         res=res,

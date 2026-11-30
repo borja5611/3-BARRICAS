@@ -60,6 +60,7 @@ def test_ningun_modulo_hace_peticiones_http_salientes():
         SRC / "delivery" / "documents" / "providers.py",
         SRC / "orders" / "parser.py",
         SRC / "assistant" / "agent.py",
+        SRC / "calls" / "clasificar.py",  # v3: clasificación opcional de llamadas con `anthropic`
     }
     # v3 (regla 0.9): las descargas permitidas (comandos `datos-*` y entrenador) pasan por un único
     # módulo, que importa el cliente HTTP dentro de sus funciones; la validación opcional con Google

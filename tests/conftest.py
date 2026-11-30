@@ -18,6 +18,8 @@ os.environ["BARRICAS_MOCK_LATENCY_MS"] = "0"
 os.environ["BARRICAS_SOLVER_SECONDS"] = "3"
 os.environ["BARRICAS_SOLVER_NO_IMPROVEMENT"] = "300"
 os.environ["ANTHROPIC_API_KEY"] = ""
+os.environ["BARRICAS_VIGILAR_LLAMADAS"] = "0"
+os.environ["BARRICAS_WEBHOOK_TOKEN"] = "token-de-prueba"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

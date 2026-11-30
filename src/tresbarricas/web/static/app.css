@@ -167,3 +167,10 @@ details summary { cursor: pointer; font-weight: 600; }
 .conduccion-nombre { font-size: 34px; line-height: 1.15; margin: .4rem 0; }
 .conduccion-hora { font-size: 30px; }
 .conduccion-boton { display: flex; width: 100%; min-height: 72px; font-size: 30px; margin: .6rem 0; }
+
+/* v3 · Llamadas */
+.llamada-audio { width: 100%; margin: .4rem 0; }
+.transcripcion .segmento { cursor: pointer; padding: .3rem .4rem; border-radius: 6px; margin: .2rem 0; }
+.transcripcion .segmento:hover, .transcripcion .segmento:focus { background: var(--vino-suave); outline: none; }
+.transcripcion .tiempo { font-size: .8rem; color: var(--secundario); margin-right: .4rem; font-variant-numeric: tabular-nums; }
+.transcripcion mark { background: #ffe08a; padding: 0 .15rem; border-radius: 3px; }

@@ -98,7 +98,7 @@ def inicio(request: Request, user: Usuario = Depends(auth.require_route("/inicio
         {
             "titulo": "Incidencias de clientes",
             "valor": session.scalar(select(func.count()).select_from(IncidenciaPedido).where(IncidenciaPedido.regla == "CLI", IncidenciaPedido.estado == "abierta")),
-            "detalle": "abiertas desde el portal (proponer abono)",
+            "detalle": "abiertas desde el portal o por llamada (proponer abono)",
             "href": "/pedidos?estado=ENTREGADO_CON_INCIDENCIA",
         },
     ]

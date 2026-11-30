@@ -7,7 +7,13 @@
   <section class="card">
     <h2>Mensaje original</h2>
     <p class="muted">{{ 'Audio transcrito' if m.canal == 'audio' else m.canal|capitalize }} · {{ m.remitente }} · {{ m.recibido_en|fecha_hora }}</p>
+    {% if llamada %}
+    <p><span class="badge azul">Llamada #{{ llamada.id }}</span> <a href="/llamadas/{{ llamada.id }}">ver la llamada</a> · clic en un fragmento para ir a ese momento del audio</p>
+    {% with ll=llamada %}{% include "interno/_llamada_tarjeta.html" %}{% endwith %}
+    <script src="/static/llamadas.js" defer></script>
+    {% else %}
     <blockquote class="original card" style="background:var(--fondo)">{{ m.texto }}</blockquote>
+    {% endif %}
     {% if interp.observaciones %}<p><strong>Observaciones de la IA:</strong> {{ interp.observaciones }}</p>{% endif %}
     {% if interp.necesita_aclaracion %}<p><strong>Dudas:</strong> {{ interp.necesita_aclaracion|join('; ') }}</p>{% endif %}
     {% for a in avisos %}<div class="aviso info">Aviso {{ a.plantilla }} ({{ a.estado }}): {{ a.texto }}</div>{% endfor %}

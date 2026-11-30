@@ -1,0 +1,18 @@
+{# Tarjeta de llamada: reproductor y transcripción con cantidades y artículos resaltados. Espera `ll` y `segmentos`. #}
+<div class="llamada-tarjeta">
+  {% if ll.fichero %}
+  <audio id="audio-llamada-{{ ll.id }}" class="llamada-audio" controls preload="metadata" src="/llamadas/{{ ll.id }}/audio"></audio>
+  {% else %}
+  <p class="muted">{% if (ll.segmentos_json or [{}])[0].get('audio_no_disponible') %}Audio no disponible (no hay voz española en el equipo): transcripción de demostración.{% else %}Audio no conservado.{% endif %}</p>
+  {% endif %}
+  <div class="transcripcion" data-audio="audio-llamada-{{ ll.id }}">
+    {% for s in segmentos %}
+    <p class="segmento" data-inicio="{{ s.inicio }}" tabindex="0" role="button" title="Ir a ese momento del audio">
+      <span class="tiempo">{{ (s.inicio // 60)|int }}:{{ '%02d'|format((s.inicio % 60)|int) }}</span>
+      {% for t in s.trozos %}{% if t.m %}<mark>{{ t.t }}</mark>{% else %}{{ t.t }}{% endif %}{% endfor %}
+    </p>
+    {% else %}
+    <p class="muted">Sin transcripción.</p>
+    {% endfor %}
+  </div>
+</div>

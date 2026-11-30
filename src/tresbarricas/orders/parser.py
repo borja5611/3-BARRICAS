@@ -147,7 +147,11 @@ def interpretar_mock(session: Session, texto: str, remitente: str, hoy: date) ->
             dudas.append(f"qué artículo es «{resto}»")
     es_pedido = bool(lineas) or any(p in norm for p in _PISTAS_PEDIDO)
     observaciones = []
-    if es_pedido and not lineas:
+    if lineas and re.search(r"\blo de siempre\b", norm):
+        # «Lo de siempre» con más artículos (v3, llamadas): no es un pedido concreto → aclaración (regla 2)
+        lineas.insert(0, LineaInterpretada(texto_original="lo de siempre", articulo_codigo=None, bultos=None, confianza=0.3))
+        dudas.append("qué incluye «lo de siempre»")
+    if es_pedido and (not lineas or lineas[0].texto_original == "lo de siempre"):
         dudas.append("qué artículos y cuántas cajas quieres")
         if cliente is not None:
             ultimo = session.scalar(

@@ -34,6 +34,10 @@ ROUTE_ROLES: dict[str, list[str]] = {
     "/rutas/modelo": ["almacen"],
     "/rutas/mapa": ["gerencia", "almacen"],
     "/rutas/pantalla": ["gerencia", "almacen"],
+    "/llamadas": ["administracion", "gerencia"],
+    "/llamadas/subir": ["administracion"],
+    "/llamadas/aviso": ["administracion", "gerencia"],
+    "/llamadas/retencion": ["administracion", "gerencia"],
     "/documentos": ["administracion", "gerencia"],
     "/documentos/subir": ["administracion", "gerencia"],
     "/muestreo": ["administracion", "gerencia"],
@@ -56,12 +60,15 @@ WRITE_ROLES: dict[str, list[str]] = {
     "/documentos": ["administracion"],
     "/documentos/subir": ["administracion"],
     "/muestreo": ["administracion"],
+    "/llamadas": ["administracion"],
+    "/llamadas/retencion": ["administracion"],
 }
 
 NAV = [
     ("Inicio", "/inicio"),
     ("Pedidos", "/pedidos"),
     ("Bandeja de pedidos", "/pedidos/bandeja"),
+    ("Llamadas", "/llamadas"),
     ("Altas de clientes", "/altas"),
     ("Plan de reparto", "/rutas/plan"),
     ("Escenarios", "/rutas/escenarios"),

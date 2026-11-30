@@ -1,0 +1,30 @@
+{% extends "interno/base.html" %}
+{% block title %}Llamadas{% endblock %}
+{% block content %}
+<h1>Pedidos por llamada</h1>
+<p class="muted">La grabación se transcribe en este equipo con Whisper (modelo {{ modelo_nombre }}): el audio no sale de la máquina. Si es un pedido, pasa a la <a href="/pedidos/bandeja">bandeja</a> con las mismas reglas que WhatsApp; una persona lo revisa y lo confirma.</p>
+{% if not modelo %}<div class="aviso error">Falta el modelo de voz: ejecuta <code>python tasks.py datos-voz</code>. Sin él, solo se procesan las llamadas de demostración con su texto.</div>{% endif %}
+<div class="acciones">
+  {% if puede %}<a class="btn" href="/llamadas/subir">Subir una llamada</a>
+  <form method="post" action="/llamadas/demo" class="inline-form"><button type="submit" class="sec">Cargar llamadas de demostración (L01–L08)</button></form>{% endif %}
+  <a class="btn gris" href="/llamadas/aviso">Aviso de grabación</a>
+  <a class="btn gris" href="/llamadas/retencion">Retención de audios</a>
+</div>
+<p class="muted">Entradas: carpeta vigilada <code>data/llamadas/entrada/</code> (cada 10 s), subida web y webhook local <code>POST /api/llamadas/webhook</code>.</p>
+<table>
+  <thead><tr><th>#</th><th>Recibida</th><th>Teléfono</th><th>Origen</th><th>Clasificación</th><th>Estado</th><th>Transcripción</th><th></th></tr></thead>
+  <tbody>
+  {% for ll in llamadas %}
+  <tr>
+    <td>{{ ll.id }}</td><td>{{ ll.recibida_en|fecha_hora }}</td><td>{{ ll.telefono or '—' }}</td><td>{{ ll.origen }}</td>
+    <td>{% if ll.clasificacion %}<span class="badge {{ {'pedido': 'verde', 'queja': 'rojo', 'consulta': 'azul'}.get(ll.clasificacion, 'gris') }}">{{ ll.clasificacion }}</span>{% else %}—{% endif %}</td>
+    <td><span class="badge {{ 'rojo' if ll.estado == 'error' else ('verde' if ll.estado == 'interpretada' else 'ambar') }}">{{ ll.estado }}</span></td>
+    <td><small>{{ (ll.transcripcion or '')[:90] }}{{ '…' if (ll.transcripcion or '')|length > 90 else '' }}</small></td>
+    <td><a href="/llamadas/{{ ll.id }}">Ver</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">Aún no hay llamadas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

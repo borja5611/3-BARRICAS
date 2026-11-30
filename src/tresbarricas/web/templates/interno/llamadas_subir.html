@@ -1,0 +1,14 @@
+{% extends "interno/base.html" %}
+{% block title %}Subir una llamada{% endblock %}
+{% block content %}
+<p><a href="/llamadas">← Llamadas</a></p>
+<h1>Subir una llamada</h1>
+<form method="post" action="/llamadas/subir" enctype="multipart/form-data" class="card">
+  <label for="audio">Grabación (wav, mp3, m4a u ogg; máximo {{ max_mb }} MB)</label>
+  <input type="file" id="audio" name="audio" accept=".wav,.mp3,.m4a,.ogg,audio/*" required>
+  <label for="telefono">Teléfono (opcional si el nombre sigue el patrón <code>AAAAMMDD-HHMMSS_+34XXXXXXXXX.ext</code>)</label>
+  <input type="tel" id="telefono" name="telefono" placeholder="+34600000010">
+  <div class="acciones"><button type="submit">Transcribir y proponer</button></div>
+  {% if not modelo %}<p class="aviso error">Falta el modelo de voz (<code>python tasks.py datos-voz</code>). Solo se reconocen las llamadas de demostración.</p>{% endif %}
+</form>
+{% endblock %}
