@@ -1,0 +1,18 @@
+{% extends "public/base.html" %}
+{% set sin_edad = true %}
+{% block content %}
+<section class="wrap" style="max-width:820px">
+  <p class="aviso"><strong>BORRADOR — revisar con asesoría</strong></p>
+  <h1 style="font-family:Georgia,serif;font-size:2rem">{{ titulo_legal }}</h1>
+  <h2>Responsable</h2>
+  <p>{{ empresa.razon_social }}, {{ empresa.direccion }}. Correo: {{ empresa.email }}.</p>
+  <h2>Qué datos tratamos y para qué</h2>
+  <p>Los datos del formulario «Hazte cliente» (local, persona de contacto, teléfono, correo y dirección) se usan para atender la solicitud de alta y, si llega a ser cliente, para gestionar pedidos, entregas y avisos de servicio.</p>
+  <h2>Base jurídica</h2>
+  <p>Aplicación de medidas precontractuales a petición del interesado y, para clientes, ejecución del contrato.</p>
+  <h2>Avisos por WhatsApp</h2>
+  <p>Solo enviamos avisos de servicio (pedido recibido, franja de entrega, en camino, entregado) a clientes que lo aceptan expresamente en su portal. Nunca promociones.</p>
+  <h2>Conservación y derechos</h2>
+  <p>Conservamos los datos mientras dure la relación y los plazos legales. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a {{ empresa.email }}, y reclamar ante la AEPD.</p>
+</section>
+{% endblock %}

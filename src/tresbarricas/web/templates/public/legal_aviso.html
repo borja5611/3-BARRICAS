@@ -1,0 +1,11 @@
+{% extends "public/base.html" %}
+{% set sin_edad = true %}
+{% block content %}
+<section class="wrap" style="max-width:820px">
+  <p class="aviso"><strong>BORRADOR — revisar con asesoría</strong></p>
+  <h1 style="font-family:Georgia,serif;font-size:2rem">{{ titulo_legal }}</h1>
+  <p>Titular del sitio: {{ empresa.razon_social }}, con domicilio en {{ empresa.direccion }}. Teléfono {{ empresa.telefono }}. Correo {{ empresa.email }}. Datos registrales y NIF: a completar.</p>
+  <p>Este sitio está dirigido a profesionales de la hostelería mayores de 18 años. La venta de bebidas alcohólicas a menores de 18 años está prohibida.</p>
+  <p>Los nombres de las bodegas se citan para identificar los productos que distribuimos. Las imágenes de producto son genéricas y no reproducen etiquetas ni logotipos.</p>
+</section>
+{% endblock %}

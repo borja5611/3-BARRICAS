@@ -1,0 +1,25 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="wrap">
+  <p><a href="/bodegas">← Todas las bodegas</a></p>
+  <h1 style="font-family:Georgia,serif;font-size:2rem">{{ bodega.nombre }}</h1>
+  <p class="muted">{{ bodega.origen }}</p>
+  {% if edad_ok %}
+  <p>{{ bodega.descripcion_corta }}. Distribuimos {{ bodega.nombre }} a bares, restaurantes, hoteles y vinotecas de la Comunidad de Madrid.</p>
+  <h2>Referencias</h2>
+  <div class="productos">
+    {% for a in articulos %}
+    <div class="producto">
+      <img src="/img/productos/{{ a.codigo }}.webp" alt="Imagen genérica de {{ a.denominacion }}" width="96" height="128" loading="lazy">
+      <div><strong>{{ a.denominacion }}</strong><br><span class="muted">{{ a.tipo|capitalize }} · caja de {{ a.uds_por_bulto }} botellas</span></div>
+    </div>
+    {% else %}
+    <p class="muted">Pronto publicaremos sus referencias.</p>
+    {% endfor %}
+  </div>
+  <div class="acciones"><a class="btn" href="/hazte-cliente">Solicitar tarifa</a></div>
+  {% else %}
+  <p>Contenido disponible para mayores de 18 años.</p>
+  {% endif %}
+</section>
+{% endblock %}

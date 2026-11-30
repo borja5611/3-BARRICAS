@@ -1,0 +1,10 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="wrap" style="max-width:720px;padding-top:3rem">
+  <div class="card">
+    <h1 style="font-family:Georgia,serif;font-size:1.8rem">Gracias. Te llamaremos en 1 día laborable.</h1>
+    <p>Si lo prefieres, llámanos al <a href="tel:{{ empresa.telefono_e164 }}">{{ empresa.telefono }}</a>.</p>
+    <a class="btn sec" href="/">Volver al inicio</a>
+  </div>
+</section>
+{% endblock %}

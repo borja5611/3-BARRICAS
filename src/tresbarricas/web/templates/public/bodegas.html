@@ -1,0 +1,20 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="wrap">
+  <h1 style="font-family:Georgia,serif;font-size:2rem">Bodegas</h1>
+  {% if edad_ok %}
+  <div class="bodegas-grid">
+    {% for b in bodegas %}
+    <a class="bodega-card" href="{{ b.url }}">
+      <h3>{{ b.nombre }}</h3>
+      <div class="muted">{{ b.origen }}</div>
+      <p style="margin-top:.4rem">{{ b.descripcion_corta }}</p>
+      <small>{{ b.referencias }} referencia{{ '' if b.referencias == 1 else 's' }}</small>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p>Contenido disponible para mayores de 18 años.</p>
+  {% endif %}
+</section>
+{% endblock %}

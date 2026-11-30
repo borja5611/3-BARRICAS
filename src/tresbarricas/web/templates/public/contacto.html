@@ -1,0 +1,15 @@
+{% extends "public/base.html" %}
+{% set sin_edad = true %}
+{% block content %}
+<section class="wrap" style="max-width:720px">
+  <h1 style="font-family:Georgia,serif;font-size:2rem">Contacto</h1>
+  <div class="card">
+    <p><strong>{{ empresa.razon_social }}</strong></p>
+    <p>{{ empresa.direccion }}</p>
+    <p>Teléfono: <a href="tel:{{ empresa.telefono_e164 }}">{{ empresa.telefono }}</a></p>
+    <p>Correo: <a href="mailto:{{ empresa.email }}">{{ empresa.email }}</a></p>
+    <p>Horario: a confirmar</p>
+  </div>
+  <p><a class="btn" href="/hazte-cliente">Hazte cliente</a></p>
+</section>
+{% endblock %}

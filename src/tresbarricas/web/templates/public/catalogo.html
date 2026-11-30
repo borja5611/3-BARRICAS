@@ -1,0 +1,35 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="wrap">
+  <h1 style="font-family:Georgia,serif;font-size:2rem">Catálogo</h1>
+  {% if edad_ok %}
+  <form method="get" action="/catalogo" class="form-row card">
+    <div><label for="bodega">Bodega</label>
+      <select id="bodega" name="bodega"><option value="">Todas</option>
+        {% for b in bodegas %}<option value="{{ b.codigo }}" {{ 'selected' if f_bodega == b.codigo else '' }}>{{ b.nombre }}</option>{% endfor %}
+      </select></div>
+    <div><label for="tipo">Tipo</label>
+      <select id="tipo" name="tipo"><option value="">Todos</option>
+        {% for v, t in tipos %}<option value="{{ v }}" {{ 'selected' if f_tipo == v else '' }}>{{ t }}</option>{% endfor %}
+      </select></div>
+    <div><button type="submit">Filtrar</button></div>
+  </form>
+  <div class="productos">
+    {% for a in articulos %}
+    <div class="producto">
+      <img src="/img/productos/{{ a.codigo }}.webp" alt="Imagen genérica de {{ a.denominacion }}" width="96" height="128" loading="lazy">
+      <div><strong>{{ a.denominacion }}</strong><br><span class="muted">{{ a.bodega.nombre }} · {{ a.tipo|capitalize }} · caja de {{ a.uds_por_bulto }}</span></div>
+    </div>
+    {% else %}
+    <p class="muted">No hay referencias con esos filtros.</p>
+    {% endfor %}
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <p>Los precios dependen de tu tarifa de cliente.</p>
+    <a class="btn" href="/hazte-cliente">Solicitar tarifa</a>
+  </div>
+  {% else %}
+  <p>Contenido disponible para mayores de 18 años.</p>
+  {% endif %}
+</section>
+{% endblock %}

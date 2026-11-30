@@ -5,6 +5,7 @@
 | 2026-11-30 | F0 | Esqueleto: Python 3.12.10 instalado con winget (no había 3.12), `.venv`, `pyproject.toml` (paquete `tresbarricas`), `tasks.py`, Makefile, `.env.example`, `.gitignore`, `config.py`, `db.py`, `/salud` | 1 passed (`python tasks.py test` en PowerShell) |
 | 2026-11-30 | F1 | Modelo de datos completo (sección 5 + contratos de documentos de la v1), CSV semilla literales, `seed.py --reset` idempotente, contraseñas scrypt con sal por usuario, sesión firmada (8 h internos / 30 días portal), `/login`, `/portal/login`, `/logout`, control de roles y registro de actividad | 15 passed |
 | 2026-11-30 | F2 | Historial sintético de 26 semanas (semilla 20261130): 2231 pedidos con líneas por tabla 6.7, canal 55/35/10, 2231 entregas históricas (FA urbano, FB resto, llegadas con tráfico por franja); patrones 6.8 (C004, C011 −55 %, C017 sin Protos, C024 con 6 pedidos, C012 sin TGA/QSA); cartera de 11 pedidos confirmados para 01/12 y 02/12; `logistics/zones.py`, `geo.py`, `traffic.py` | 25 passed |
+| 2026-11-30 | F3 | Web pública: `/`, `/bodegas`, `/bodegas/{codigo}` (también por nombre), `/catalogo` con filtros y sin precios, `/hazte-cliente` (crea `alta_cliente` + tarea `alta`), `/contacto`, legales en BORRADOR; capa de edad con cookie técnica de 30 días; JSON-LD WholesaleStore, `sitemap.xml`, `robots.txt`; imágenes WebP genéricas con Pillow | 36 passed |
 
 <!-- historial:inicio -->
 

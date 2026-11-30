@@ -1,0 +1,17 @@
+{% extends "public/base.html" %}
+{% set sin_edad = true %}
+{% block content %}
+<section class="wrap" style="max-width:820px">
+  <p class="aviso"><strong>BORRADOR — revisar con asesoría</strong></p>
+  <h1 style="font-family:Georgia,serif;font-size:2rem">{{ titulo_legal }}</h1>
+  <p>Este sitio usa solo cookies técnicas, exentas de consentimiento:</p>
+  <table>
+    <thead><tr><th>Cookie</th><th>Finalidad</th><th>Duración</th></tr></thead>
+    <tbody>
+      <tr><td>edad_ok</td><td>Recordar que has confirmado ser mayor de 18 años</td><td>30 días</td></tr>
+      <tr><td>tb_sesion</td><td>Mantener la sesión del portal de clientes o del acceso interno</td><td>30 días (portal) · 8 horas (interno)</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:1rem">No usamos cookies de analítica, publicidad ni de terceros.</p>
+</section>
+{% endblock %}

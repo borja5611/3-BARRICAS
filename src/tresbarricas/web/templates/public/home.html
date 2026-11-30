@@ -1,0 +1,54 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="wrap" style="padding-top:3rem;padding-bottom:3rem">
+    <h1>Grandes bodegas, servidas en tu local en toda la Comunidad de Madrid</h1>
+    <p>Distribuidor de vino y champagne para hostelería desde Algete</p>
+    <div class="acciones">
+      <a class="btn grande" href="/hazte-cliente">Hazte cliente</a>
+      <a class="btn grande sec" href="/portal/login">Ya soy cliente</a>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Nuestras bodegas</h2>
+  <div class="bodegas-grid">
+    {% for b in bodegas %}
+    <a class="bodega-card" href="{{ b.url }}">
+      <h3>{{ b.nombre }}</h3>
+      <div class="muted">{{ b.origen }}</div>
+      <p style="margin-top:.4rem">{{ b.descripcion_corta }}</p>
+    </a>
+    {% endfor %}
+  </div>
+  <p style="margin-top:1rem"><a href="/catalogo">Ver el catálogo completo</a></p>
+</section>
+
+<section class="wrap">
+  <h2>Cómo trabajamos</h2>
+  <div class="pasos">
+    <div class="paso"><h3>Pides antes de las 18:00</h3><p>Por el portal, por WhatsApp o por teléfono. Entra en el reparto del siguiente día de tu zona.</p></div>
+    <div class="paso"><h3>Te avisamos de la franja</h3><p>La víspera te decimos entre qué horas llegamos, para que no tengas que esperar.</p></div>
+    <div class="paso"><h3>Recibes con albarán digital</h3><p>Firmas en la tablet del conductor y tienes el albarán en tu portal al momento.</p></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Zonas y días de reparto</h2>
+  <div class="tabla-scroll">
+    <table>
+      <thead><tr><th>Zona</th><th>Días de reparto</th></tr></thead>
+      <tbody>
+        {% for z in zonas %}<tr><td>{{ z.nombre }}</td><td>{{ z.dias }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="margin-top:.5rem">Servimos desde nuestro almacén de Algete. ¿Tu zona no aparece? <a href="/contacto">Escríbenos</a>.</p>
+</section>
+
+<section class="wrap">
+  <h2>Contacto</h2>
+  <p>{{ empresa.razon_social }}<br>{{ empresa.direccion }}<br>Tel. <a href="tel:{{ empresa.telefono_e164 }}">{{ empresa.telefono }}</a> · <a href="mailto:{{ empresa.email }}">{{ empresa.email }}</a></p>
+</section>
+{% endblock %}

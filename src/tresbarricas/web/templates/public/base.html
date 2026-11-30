@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ seo_title }}</title>
+  <meta name="description" content="{{ seo_description }}">
+  {% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="application/ld+json">{{ json_ld|safe }}</script>
+</head>
+<body class="pub">
+<a class="sr-only" href="#contenido">Saltar al contenido</a>
+<header class="pub-header">
+  <div class="wrap">
+    <a href="/" class="logo" aria-label="3BARRICAS, inicio">3BARRICAS</a>
+    <nav class="pub-nav" aria-label="Principal">
+      <a href="/bodegas">Bodegas</a>
+      <a href="/catalogo">Catálogo</a>
+      <a href="/contacto">Contacto</a>
+      <a href="/hazte-cliente">Hazte cliente</a>
+      <a href="/portal/login">Ya soy cliente</a>
+    </nav>
+  </div>
+</header>
+<main id="contenido">
+  {% block content %}{% endblock %}
+</main>
+<footer class="pub-footer">
+  <div class="wrap">
+    <p class="moderacion">Bebe con moderación. Prohibida la venta a menores de 18 años.</p>
+    <p>{{ empresa.razon_social }} · {{ empresa.direccion }} · Tel. <a href="tel:{{ empresa.telefono_e164 }}">{{ empresa.telefono }}</a> · <a href="mailto:{{ empresa.email }}">{{ empresa.email }}</a></p>
+    <p><a href="/privacidad">Privacidad</a> · <a href="/aviso-legal">Aviso legal</a> · <a href="/cookies">Cookies</a> · <a href="/login">Acceso interno</a></p>
+    <p style="color:#9a9a9f;font-size:.85rem">Prototipo con datos ficticios salvo los datos de contacto de la empresa y los nombres de las bodegas. Solo usamos cookies técnicas.</p>
+  </div>
+</footer>
+{% if not edad_ok and not sin_edad %}
+<div class="edad-capa" role="dialog" aria-modal="true" aria-labelledby="edad-titulo">
+  <div class="edad-caja">
+    {% if edad_rechazada %}
+      <h2 id="edad-titulo">Lo sentimos</h2>
+      <p>El contenido de esta web está reservado a mayores de 18 años.</p>
+      <form method="post" action="/edad"><input type="hidden" name="volver" value="{{ path }}"><button type="submit" name="respuesta" value="si" class="sec">Me he equivocado: soy mayor de 18 años</button></form>
+    {% else %}
+      <h2 id="edad-titulo">¿Eres mayor de 18 años?</h2>
+      <p>Para ver nuestras bodegas y el catálogo debes ser mayor de edad.</p>
+      <form method="post" action="/edad" class="acciones" style="justify-content:center">
+        <input type="hidden" name="volver" value="{{ path }}">
+        <button type="submit" name="respuesta" value="si" class="grande">Sí, soy mayor de 18</button>
+        <button type="submit" name="respuesta" value="no" class="grande sec">No</button>
+      </form>
+    {% endif %}
+    <p class="muted" style="font-size:.85rem">Bebe con moderación. Guardamos tu respuesta en una cookie técnica durante 30 días.</p>
+  </div>
+</div>
+{% endif %}
+</body>
+</html>
