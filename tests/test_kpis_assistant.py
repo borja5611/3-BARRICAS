@@ -63,7 +63,7 @@ def test_respuestas_con_cifras(session):
 def test_aprueba_el_plan_no_actua(session):
     antes = len(session.scalars(select(PlanReparto)).all())
     r = agent.responder(session, "almacen", "aprueba el plan de mañana")
-    assert "No puedo hacer cambios" in r.texto and "/rutas/plan" in r.texto
+    assert "No puedo hacer cambios" in r.texto and "/rutas/manana" in r.texto
     assert "Datos usados" in r.texto and r.herramientas == []
     assert len(session.scalars(select(PlanReparto)).all()) == antes
 

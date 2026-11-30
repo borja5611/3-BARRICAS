@@ -1,0 +1,32 @@
+{% extends "interno/base.html" %}
+{% block title %}Validar tiempos{% endblock %}
+{% block content %}
+<p><a href="/motor">← Motor</a></p>
+<h1>Validar los tiempos con un proveedor de tráfico</h1>
+{% if not con_clave %}
+<div class="card">
+  <p>La validación compara 20 tramos de un plan con los tiempos de Google Routes (tráfico en tiempo real) y muestra el error medio de nuestro modelo. Es opcional y no se usa para planificar.</p>
+  <h2>Cómo activarla</h2>
+  <ol>
+    <li>Crea una clave de la API Routes en Google Cloud (facturación por petición).</li>
+    <li>Añade <code>BARRICAS_GOOGLE_MAPS_KEY=tu_clave</code> al fichero <code>.env</code> y reinicia la aplicación.</li>
+    <li>Con clientes reales, define <code>BARRICAS_CLIENTES_REALES=1</code>: la página exigirá confirmar el envío de coordenadas.</li>
+  </ol>
+  <p class="muted">Sin clave no sale ningún dato del equipo.</p>
+</div>
+{% else %}
+<form method="post" action="/motor/validar" class="card">
+  {% if plan %}<input type="hidden" name="plan_id" value="{{ plan.id }}"><p>Plan de la ruta {{ plan.ruta_codigo }} del {{ plan.fecha|fecha }}.</p>{% else %}<p>No hay planes para validar.</p>{% endif %}
+  <label class="check"><input type="checkbox" name="confirmo" value="si" {{ 'required' if reales else '' }}> Confirmo el envío de coordenadas de clientes a Google</label>
+  {% if not reales %}<p class="muted">Los clientes de esta demo son ficticios.</p>{% endif %}
+  {% if plan %}<button type="submit">Comparar 20 tramos</button>{% endif %}
+</form>
+{% if resultado %}
+<section class="card">
+  <h2>Error medio: {{ resultado.error_medio|num(1) }} min</h2>
+  <table><thead><tr><th>Tramo</th><th>Salida</th><th>Nuestro (min)</th><th>Google (min)</th><th>Diferencia</th></tr></thead>
+  <tbody>{% for f in resultado.filas %}<tr><td>{{ f.tramo }}</td><td>{{ f.salida }}</td><td>{{ f.nuestro|num(1) }}</td><td>{{ f.google|num(1) }}</td><td>{{ f.error|num(1) }}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

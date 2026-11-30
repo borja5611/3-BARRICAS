@@ -24,7 +24,7 @@ EJES_LAT = [40.470, 40.560]  # ejes rápidos este-oeste (tipo A-2 y M-12)
 EJES_LON = [-3.660, -3.480]  # ejes rápidos norte-sur (tipo A-1 y M-50)
 
 
-def construir(salida: Path, paso_m: float = 200.0, bbox: tuple[float, float, float, float] = BBOX) -> dict:
+def construir(salida: Path, paso_m: float = 200.0, bbox: tuple[float, float, float, float] = BBOX, cada_avenida: int = 6) -> dict:
     lat0, lat1, lon0, lon1 = bbox
     dlat = paso_m / 110540.0
     dlon = paso_m / (111320.0 * math.cos(math.radians(40.45)))
@@ -37,10 +37,10 @@ def construir(salida: Path, paso_m: float = 200.0, bbox: tuple[float, float, flo
     col_rapida = {int(round((x - lon0) / dlon)) for x in EJES_LON}
 
     def clase_fila(r: int) -> str:
-        return "trunk" if r in fila_rapida else ("secondary" if r % 6 == 0 else "residential")
+        return "trunk" if r in fila_rapida else ("secondary" if r % cada_avenida == 0 else "residential")
 
     def clase_col(c: int) -> str:
-        return "trunk" if c in col_rapida else ("secondary" if c % 6 == 0 else "residential")
+        return "trunk" if c in col_rapida else ("secondary" if c % cada_avenida == 0 else "residential")
 
     o, d, cl, nom = [], [], [], []
     nombres = [""]

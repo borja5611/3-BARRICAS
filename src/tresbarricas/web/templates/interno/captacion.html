@@ -1,0 +1,47 @@
+{% extends "interno/base.html" %}
+{% block title %}Captación{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
+{% block content %}
+<h1>Captación por densidad de ruta</h1>
+<p class="aviso info">{{ texto }}</p>
+<p class="muted">Establecimientos cerca de las rutas actuales, ordenados por lo poco que cuesta meterlos: desvío = minutos extra de conducción + aparcar + 6 min de servicio en la ruta tipo de ese día. Se actualiza con <code>python tasks.py captar</code>.</p>
+<form method="get" action="/captacion" class="acciones">
+  <label>Estado <select name="estado" style="width:auto"><option value="">todos</option>{% for e in estados %}<option {{ 'selected' if e == estado else '' }}>{{ e }}</option>{% endfor %}</select></label>
+  <label>Ruta <select name="ruta" style="width:auto"><option value="">todas</option>{% for r in ['NORTE', 'MADRID'] %}<option {{ 'selected' if r == ruta else '' }}>{{ r }}</option>{% endfor %}</select></label>
+  <button type="submit" class="gris">Filtrar</button>
+  <a class="btn sec" href="/captacion.csv">Exportar CSV</a>
+</form>
+<div id="mapa-captacion" class="mapa-captacion" role="region" aria-label="Mapa de prospectos"></div>
+<p class="muted" style="font-size:.8rem">© colaboradores de OpenStreetMap · Datos de OpenStreetMap (ODbL)</p>
+<div class="tabla-scroll">
+<table class="ordenable" id="tabla-captacion">
+  <thead><tr>
+    <th data-tipo="texto">Nombre</th><th data-tipo="texto">Tipo</th><th data-tipo="texto">Cocina</th><th data-tipo="texto">Municipio</th><th data-tipo="texto">Dirección</th>
+    <th data-tipo="texto">Día y ruta</th><th data-tipo="num">Desvío (min)</th><th data-tipo="num">Puntuación</th><th>Web</th><th>Mapa</th><th>Estado y nota</th>
+  </tr></thead>
+  <tbody>
+  {% for p in lista %}
+  <tr>
+    <td>{{ p.nombre }}</td><td>{{ p.tipo }}</td><td>{{ p.cocina or '—' }}</td><td>{{ p.municipio }}</td><td>{{ p.direccion or '—' }}</td>
+    <td>{{ dias[p.dia_sugerido] if p.dia_sugerido is not none else '—' }} · {{ p.ruta_sugerida or '—' }}</td>
+    <td data-valor="{{ p.desvio_min or 0 }}">{{ p.desvio_min|num(0) }}</td><td data-valor="{{ p.puntuacion }}">{{ p.puntuacion|num(1) }}</td>
+    <td>{% if p.web %}<a href="{{ p.web }}" target="_blank" rel="noopener nofollow">web</a>{% else %}—{% endif %}</td>
+    <td><a href="{{ enlace_maps(p) }}" target="_blank" rel="noopener">Ver en Google Maps</a></td>
+    <td>
+      <form method="post" action="/captacion/{{ p.osm_id }}" class="form-prospecto">
+        <select name="estado" aria-label="Estado de {{ p.nombre }}">{% for e in estados %}<option {{ 'selected' if e == p.estado else '' }}>{{ e }}</option>{% endfor %}</select>
+        <input name="nota" value="{{ p.nota }}" placeholder="Nota" aria-label="Nota de {{ p.nombre }}">
+        <button type="submit" class="gris">Guardar</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="11" class="muted">Sin prospectos. Ejecuta <code>python tasks.py captar</code> (necesita el mapa: <code>python tasks.py datos-mapa</code>).</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<script type="application/json" id="datos-captacion">{{ puntos_json|safe }}</script>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/captacion.js" defer></script>
+{% endblock %}

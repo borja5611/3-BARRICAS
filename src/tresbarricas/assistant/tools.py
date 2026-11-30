@@ -55,7 +55,7 @@ def plan_reparto(session: Session, fecha: Any = None) -> dict:
             "fecha": f.isoformat(),
             "plan": None,
             "pedidos_confirmados": len(datos.pedidos_confirmados(session, f)),
-            "pantalla": f"/rutas/plan?fecha={f.isoformat()}",
+            "pantalla": f"/rutas/manana?fecha={f.isoformat()}",
         }
     res = plan_dia.resultado(session, plan) or {}
     por_furgoneta: dict[str, int] = {}
@@ -68,7 +68,7 @@ def plan_reparto(session: Session, fecha: Any = None) -> dict:
         "paradas_por_furgoneta": por_furgoneta,
         "aplazados": [p.cliente_codigo for p in plan.paradas if not p.vehiculo_codigo],
         "km": (res.get("kpis") or {}).get("km"),
-        "pantalla": f"/rutas/plan?fecha={f.isoformat()}",
+        "pantalla": f"/rutas/manana?fecha={f.isoformat()}",
     }
 
 
@@ -87,7 +87,7 @@ def comparar_escenarios(session: Session) -> dict:
             r = scenarios.calcular_escenario(session, cfg, factor)
             filas.append({"nombre": f"{cfg['n']}. {cfg['nombre']}", **{k: r["semana"].get(k) for k in ["km", "litros", "coste_combustible_eur", "co2_kg", "coste_total_eur", "aplazados", "pedidos_atendidos"]}})
         origen = "calculado al vuelo con la semilla por defecto (no guardado)"
-    return {"escenarios": filas, "origen": origen, "aviso": scenarios.TEXTO_NO_DECISION, "pantalla": "/rutas/escenarios"}
+    return {"escenarios": filas, "origen": origen, "aviso": scenarios.TEXTO_NO_DECISION, "pantalla": "/v2/rutas/escenarios"}
 
 
 def clientes_en_riesgo(session: Session) -> dict:

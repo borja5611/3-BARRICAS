@@ -4,7 +4,7 @@
 <h1>Escenarios de reparto · semana del 30/11 al 04/12/2026</h1>
 <div class="aviso info"><strong>{{ texto }}</strong></div>
 <div class="acciones">
-  <form method="post" action="/rutas/escenarios/calcular" class="inline-form"><button type="submit">Calcular 5 escenarios</button></form>
+  <form method="post" action="/v2/rutas/escenarios/calcular" class="inline-form"><button type="submit">Calcular 5 escenarios</button></form>
 </div>
 <p class="muted">Los cinco escenarios usan los mismos pedidos de partida (misma semilla) y la misma matriz de tiempos. Escenario 5: {{ etiqueta_manual }} Días fijos: si el día de zona cae fuera de la semana se toma el primero de la semana (régimen estable).</p>
 
@@ -32,13 +32,13 @@
 
 <div class="card">
   <h2>Detalle por escenario y día</h2>
-  <form method="get" action="/rutas/escenarios" class="form-row">
+  <form method="get" action="/v2/rutas/escenarios" class="form-row">
     <div><label for="ver">Escenario</label><select id="ver" name="ver">{% for e in lote %}<option value="{{ e.id }}" {{ 'selected' if sel and sel.id == e.id else '' }}>{{ e.nombre }}</option>{% endfor %}</select></div>
     <div><label for="dia">Día</label><select id="dia" name="dia">{% for d in dias %}<option value="{{ d.isoformat() }}" {{ 'selected' if dia == d.isoformat() else '' }}>{{ d|fecha_larga }}</option>{% endfor %}</select></div>
     <div><button type="submit" class="gris">Ver</button></div>
   </form>
   {% if sel %}
-    <form method="post" action="/rutas/escenarios/{{ sel.id }}/propuesta" class="inline-form"><button type="submit" class="sec">Marcar «{{ sel.nombre }}» como propuesta para la dirección</button></form>
+    <form method="post" action="/v2/rutas/escenarios/{{ sel.id }}/propuesta" class="inline-form"><button type="submit" class="sec">Marcar «{{ sel.nombre }}» como propuesta para la dirección</button></form>
   {% endif %}
   {% if res_dia %}
     {% for a in res_dia.avisos %}<div class="aviso">{{ a }}</div>{% endfor %}

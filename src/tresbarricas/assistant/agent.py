@@ -22,12 +22,12 @@ _ACCION = re.compile(
 )
 _PERSONAS = re.compile(r"\b(rendimiento|productividad|evalua|evaluar|valora|valorar|peor|mejor)\b.*\b(conductor|conductores|empleado|empleados|persona|personas|trabajador)")
 _PANTALLA_ACCION = [
-    ("plan", "/rutas/plan", "el jefe de almacén aprueba el plan en Rutas → Plan de reparto"),
-    ("ruta", "/rutas/plan", "el jefe de almacén aprueba el plan en Rutas → Plan de reparto"),
+    ("plan", "/rutas/manana", "el jefe de almacén aprueba el plan en Rutas → Organizar el día"),
+    ("ruta", "/rutas/manana", "el jefe de almacén aprueba el plan en Rutas → Organizar el día"),
     ("pedido", "/pedidos/bandeja", "administración confirma los pedidos en la Bandeja de pedidos o en Pedidos"),
     ("albaran", "/documentos", "administración revisa y confirma los albaranes en Albaranes en papel"),
-    ("furgoneta", "/rutas/escenarios", "la dirección decide sobre la flota a partir de Rutas → Escenarios"),
-    ("vehiculo", "/rutas/escenarios", "la dirección decide sobre la flota a partir de Rutas → Escenarios"),
+    ("furgoneta", "/motor", "la dirección decide sobre la flota y el calendario a partir de Motor que aprende"),
+    ("vehiculo", "/motor", "la dirección decide sobre la flota y el calendario a partir de Motor que aprende"),
     ("cliente", "/clientes", "el comercial decide en Cliente 360 y en Tareas comerciales"),
     ("aviso", "/avisos", "los avisos se gestionan en Avisos a clientes"),
     ("mensaje", "/pedidos/bandeja", "los mensajes se gestionan en la Bandeja de pedidos"),

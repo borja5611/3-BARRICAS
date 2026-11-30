@@ -8,7 +8,7 @@
   <p class="muted">GradientBoostingRegressor (200 árboles, profundidad 3) con cajas, acceso, tipo de local y día de la semana. Validación con el 20 % final por fecha ({{ m.n_validacion }} entregas desde el {{ m.fecha_corte }}). Entrenado con {{ m.n_entregas|num }} entregas.</p>
   {% endif %}
   <p class="muted">Entregas en el historial ahora: {{ entregas|num }}. Cada entrega registrada en la app del conductor se añade al historial.</p>
-  <form method="post" action="/rutas/modelo/reentrenar"><button type="submit">Reentrenar</button></form>
+  <form method="post" action="/v2/rutas/modelo/reentrenar"><button type="submit">Reentrenar</button></form>
 </div>
 <div class="grid-2">
   <div class="card">

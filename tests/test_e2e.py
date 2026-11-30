@@ -79,18 +79,18 @@ def test_guion_demo(client, login, session, albaranes_demo):
 
     # 4. Como almacén: escenarios y plan
     al = login("almacen")
-    r = al.post("/rutas/escenarios/calcular", follow_redirects=True)
+    r = al.post("/v2/rutas/escenarios/calcular", follow_redirects=True)
     assert "Reparto a demanda (actual)" in r.text and "Días fijos por zona" in r.text
-    r = al.post("/rutas/plan/calcular", data={"fecha": "2026-12-02"}, follow_redirects=True)
+    r = al.post("/v2/rutas/plan/calcular", data={"fecha": "2026-12-02"}, follow_redirects=True)
     assert "Plan calculado" in r.text
     plan = plan_dia.plan_de(session, p_portal.fecha_entrega)
     session.refresh(plan)
     movible = next((x for x in plan.paradas if x.vehiculo_codigo and x.cliente.zona_codigo != "CEN"), None)
     if movible is not None:
         destino_v = "FB" if movible.vehiculo_codigo == "FA" else "FA"
-        r = al.post(f"/rutas/plan/{plan.id}/mover", data={"parada_id": str(movible.id), "destino": f"{destino_v}:1"}, follow_redirects=True)
+        r = al.post(f"/v2/rutas/plan/{plan.id}/mover", data={"parada_id": str(movible.id), "destino": f"{destino_v}:1"}, follow_redirects=True)
         assert "Parada movida" in r.text or "superaría" in r.text
-    r = al.post(f"/rutas/plan/{plan.id}/aprobar", follow_redirects=True)
+    r = al.post(f"/v2/rutas/plan/{plan.id}/aprobar", follow_redirects=True)
     assert "avisos de franja en la bandeja de salida" in r.text
     assert "llegamos a Restaurante Olavide Demo" in al.get("/avisos?plantilla=franja").text
 

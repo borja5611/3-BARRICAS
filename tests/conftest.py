@@ -204,3 +204,34 @@ def mundo_login(mundo_client):
         return mundo_client
 
     return _login
+
+
+MUNDO_ENTRENO_TEMPLATE = _TMP / "mundo_entreno_template.sqlite3"
+
+
+@pytest.fixture(scope="session")
+def mundo_entreno_template(mini_mundo_grafo_dir) -> Path:
+    """Mini-mundo con 6 semanas de historia para el entrenador (G10)."""
+    from tresbarricas import world_v3
+    from tresbarricas.geo import grafo
+
+    db.configure(f"sqlite:///{MUNDO_ENTRENO_TEMPLATE.as_posix()}")
+    db.drop_all()
+    db.create_all()
+    with db.session_scope() as s:
+        world_v3.generar(s, grafo.cargar(mini_mundo_grafo_dir), semanas=6)
+    db.get_engine().dispose()
+    return MUNDO_ENTRENO_TEMPLATE
+
+
+@pytest.fixture()
+def mundo_entreno(mundo_entreno_template):
+    target = _TMP / f"entreno_{next(_counter)}.sqlite3"
+    shutil.copyfile(mundo_entreno_template, target)
+    db.configure(f"sqlite:///{target.as_posix()}")
+    s = db.new_session()
+    try:
+        yield s
+    finally:
+        s.close()
+        db.get_engine().dispose()

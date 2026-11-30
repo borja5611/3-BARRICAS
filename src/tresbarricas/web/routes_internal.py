@@ -47,6 +47,13 @@ router = APIRouter()
 # ---------------------------------------------------------------------------
 
 
+def _estado_planes_v3(session: Session, fecha) -> str:
+    from ..models import PlanV3
+
+    planes_v3 = session.scalars(select(PlanV3).where(PlanV3.fecha == fecha, PlanV3.estado != "cerrado").order_by(PlanV3.ruta_codigo)).all()
+    return " · ".join(f"{p.ruta_codigo} {p.estado}" for p in planes_v3)
+
+
 @router.get("/inicio")
 def inicio(request: Request, user: Usuario = Depends(auth.require_route("/inicio")), session: Session = Depends(get_session)):
     hoy = config.today()
@@ -65,9 +72,9 @@ def inicio(request: Request, user: Usuario = Depends(auth.require_route("/inicio
         },
         {
             "titulo": f"Plan de mañana ({utils.fecha_corta(manana)})",
-            "valor": plan.estado if plan else "sin calcular",
+            "valor": _estado_planes_v3(session, manana) or (plan.estado if plan else "sin calcular"),
             "detalle": f"{confirmados_manana} pedidos confirmados para ese día",
-            "href": f"/rutas/plan?fecha={manana.isoformat()}",
+            "href": f"/rutas/manana?fecha={manana.isoformat()}",
         },
         {
             "titulo": "Entregas de hoy",

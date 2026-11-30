@@ -184,3 +184,11 @@ details summary { cursor: pointer; font-weight: 600; }
 .lista-orden button { min-height: 32px; padding: .1rem .5rem; }
 .rojo-txt { color: var(--rojo); }
 .aviso.ambar { background: #fff4dc; border-left: 4px solid #d08a00; }
+
+/* v3 · Motor que aprende */
+.curva { width: 100%; height: auto; }
+.calendario-mapa td.cal { text-align: center; width: 2.2rem; }
+.cal.ambos { color: #1f5f8b; }
+.cal.nuevo { color: #d08a00; background: #fff4dc; }
+.cal.quitado { color: #c0392b; background: #fbeaea; }
+.calendario-mapa tr.cambia td { font-weight: 600; }

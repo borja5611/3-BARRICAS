@@ -126,27 +126,27 @@ def test_pantallas_rutas(login, session):
     _preparar_plan(session)
     session.commit()
     c = login("almacen")
-    r = c.get("/rutas/plan?fecha=2026-12-02")
+    r = c.get("/v2/rutas/plan?fecha=2026-12-02")
     assert r.status_code == 200 and "Calcular plan del 02/12/2026" in r.text
-    assert "Calcular plan de mañana" in c.get("/rutas/plan").text
-    r = c.post("/rutas/plan/calcular", data={"fecha": "2026-12-02"}, follow_redirects=True)
+    assert "Calcular plan de mañana" in c.get("/v2/rutas/plan").text
+    r = c.post("/v2/rutas/plan/calcular", data={"fecha": "2026-12-02"}, follow_redirects=True)
     assert "Plan calculado" in r.text and "<svg" in r.text and "Orden de carga" in r.text
     plan = plan_dia.plan_de(session, date(2026, 12, 2))
-    r = c.post(f"/rutas/plan/{plan.id}/aprobar", follow_redirects=True)
+    r = c.post(f"/v2/rutas/plan/{plan.id}/aprobar", follow_redirects=True)
     assert "avisos de franja en la bandeja de salida" in r.text
-    assert c.get("/rutas/modelo").status_code == 200
-    assert "Modelo reentrenado" in c.post("/rutas/modelo/reentrenar", follow_redirects=True).text
+    assert c.get("/v2/rutas/modelo").status_code == 200
+    assert "Modelo reentrenado" in c.post("/v2/rutas/modelo/reentrenar", follow_redirects=True).text
     g = login("gerencia")
-    assert g.get("/rutas/plan?fecha=2026-12-02").status_code == 200
-    assert g.post("/rutas/plan/calcular", data={"fecha": "2026-12-03"}).status_code == 403
-    assert g.get("/rutas/modelo").status_code == 403
-    r = g.get("/rutas/escenarios")
+    assert g.get("/v2/rutas/plan?fecha=2026-12-02").status_code == 200
+    assert g.post("/v2/rutas/plan/calcular", data={"fecha": "2026-12-03"}).status_code == 403
+    assert g.get("/v2/rutas/modelo").status_code == 403
+    r = g.get("/v2/rutas/escenarios")
     assert r.status_code == 200 and "la decisión corresponde a la dirección" in r.text
-    r = g.post("/rutas/escenarios/calcular", follow_redirects=True)
+    r = g.post("/v2/rutas/escenarios/calcular", follow_redirects=True)
     assert "Comparativa semanal" in r.text and "Reparto a demanda (actual)" in r.text and "<svg" in r.text
     lote = scenarios.ultimos(session)
-    r = g.get(f"/rutas/escenarios?ver={lote[4].id}&dia=2026-12-02")
+    r = g.get(f"/v2/rutas/escenarios?ver={lote[4].id}&dia=2026-12-02")
     assert "Plan manual simulado, no medido" in r.text
-    r = g.post(f"/rutas/escenarios/{lote[1].id}/propuesta", follow_redirects=True)
+    r = g.post(f"/v2/rutas/escenarios/{lote[1].id}/propuesta", follow_redirects=True)
     assert "propuesta" in r.text
-    assert login("comercial").get("/rutas/escenarios").status_code == 403
+    assert login("comercial").get("/v2/rutas/escenarios").status_code == 403

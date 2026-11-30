@@ -1,4 +1,7 @@
-"""Rutas Madrid: plan del día (almacén; gerencia lectura), escenarios y modelo de tiempos."""
+"""Rutas Madrid de la v2: plan del día, escenarios y modelo de tiempos.
+
+Desconectadas de la navegación en la v3 (G11): viven en /v2/rutas/… y sus direcciones antiguas redirigen a
+las pantallas nuevas (/rutas/manana, /motor). El código se conserva."""
 
 from __future__ import annotations
 
@@ -25,8 +28,8 @@ def _fecha(valor: str) -> date:
         raise HTTPException(422, "Fecha no válida.") from None
 
 
-@router.get("/rutas/plan")
-def plan(request: Request, fecha: str = "", user: Usuario = Depends(auth.require_route("/rutas/plan")), session: Session = Depends(get_session)):
+@router.get("/v2/rutas/plan")
+def plan(request: Request, fecha: str = "", user: Usuario = Depends(auth.require_route("/v2/rutas/plan")), session: Session = Depends(get_session)):
     f = _fecha(fecha)
     p = plan_dia.plan_de(session, f)
     res = plan_dia.resultado(session, p) if p else None
@@ -46,20 +49,20 @@ def plan(request: Request, fecha: str = "", user: Usuario = Depends(auth.require
         pendientes=pendientes,
         mapa=Markup(mapa.svg(res, f"Plan del {utils.fecha_corta(f)}")) if res else None,
         vehiculos=[v for v in session.query(Vehiculo).filter(Vehiculo.activo.is_(True), Vehiculo.hipotetico.is_(False)).order_by(Vehiculo.codigo)],
-        puede_escribir=auth.can_write(user, "/rutas/plan"),
+        puede_escribir=auth.can_write(user, "/v2/rutas/plan"),
         mensaje_ok=request.query_params.get("ok"),
         mensaje_error=request.query_params.get("error"),
     )
 
 
-@router.post("/rutas/plan/calcular")
-def calcular(fecha: str = Form(""), user: Usuario = Depends(auth.require_route("/rutas/plan")), session: Session = Depends(get_session)):
-    auth.ensure_write(user, "/rutas/plan")
+@router.post("/v2/rutas/plan/calcular")
+def calcular(fecha: str = Form(""), user: Usuario = Depends(auth.require_route("/v2/rutas/plan")), session: Session = Depends(get_session)):
+    auth.ensure_write(user, "/v2/rutas/plan")
     f = _fecha(fecha)
     p = plan_dia.calcular(session, f, user.usuario)
     session.commit()
     n = sum(1 for x in p.paradas if x.vehiculo_codigo)
-    return RedirectResponse(f"/rutas/plan?fecha={f.isoformat()}&ok=Plan calculado: {n} paradas asignadas", status_code=303)
+    return RedirectResponse(f"/v2/rutas/plan?fecha={f.isoformat()}&ok=Plan calculado: {n} paradas asignadas", status_code=303)
 
 
 def _plan(session: Session, plan_id: int) -> PlanReparto:
@@ -69,15 +72,15 @@ def _plan(session: Session, plan_id: int) -> PlanReparto:
     return p
 
 
-@router.post("/rutas/plan/{plan_id}/mover")
+@router.post("/v2/rutas/plan/{plan_id}/mover")
 def mover(
     plan_id: int,
     parada_id: int = Form(...),
     destino: str = Form(...),
-    user: Usuario = Depends(auth.require_route("/rutas/plan")),
+    user: Usuario = Depends(auth.require_route("/v2/rutas/plan")),
     session: Session = Depends(get_session),
 ):
-    auth.ensure_write(user, "/rutas/plan")
+    auth.ensure_write(user, "/v2/rutas/plan")
     p = _plan(session, plan_id)
     if destino == "aplazar":
         veh, vuelta = "", 0
@@ -92,27 +95,27 @@ def mover(
     except HTTPException as exc:
         if exc.status_code == 409:
             session.rollback()
-            return RedirectResponse(f"/rutas/plan?fecha={p.fecha.isoformat()}&error={exc.detail}", status_code=303)
+            return RedirectResponse(f"/v2/rutas/plan?fecha={p.fecha.isoformat()}&error={exc.detail}", status_code=303)
         raise
     session.commit()
-    return RedirectResponse(f"/rutas/plan?fecha={p.fecha.isoformat()}&ok=Parada movida y horas recalculadas", status_code=303)
+    return RedirectResponse(f"/v2/rutas/plan?fecha={p.fecha.isoformat()}&ok=Parada movida y horas recalculadas", status_code=303)
 
 
-@router.post("/rutas/plan/{plan_id}/aprobar")
-def aprobar(plan_id: int, user: Usuario = Depends(auth.require_route("/rutas/plan")), session: Session = Depends(get_session)):
-    auth.ensure_write(user, "/rutas/plan")
+@router.post("/v2/rutas/plan/{plan_id}/aprobar")
+def aprobar(plan_id: int, user: Usuario = Depends(auth.require_route("/v2/rutas/plan")), session: Session = Depends(get_session)):
+    auth.ensure_write(user, "/v2/rutas/plan")
     p = _plan(session, plan_id)
     n = plan_dia.aprobar(session, p, user.usuario)
     session.commit()
-    return RedirectResponse(f"/rutas/plan?fecha={p.fecha.isoformat()}&ok=Plan aprobado: {n} avisos de franja en la bandeja de salida", status_code=303)
+    return RedirectResponse(f"/v2/rutas/plan?fecha={p.fecha.isoformat()}&ok=Plan aprobado: {n} avisos de franja en la bandeja de salida", status_code=303)
 
 
-@router.get("/rutas/escenarios")
+@router.get("/v2/rutas/escenarios")
 def escenarios(
     request: Request,
     ver: int = 0,
     dia: str = "",
-    user: Usuario = Depends(auth.require_route("/rutas/escenarios")),
+    user: Usuario = Depends(auth.require_route("/v2/rutas/escenarios")),
     session: Session = Depends(get_session),
 ):
     lote = scenarios.ultimos(session)
@@ -135,25 +138,25 @@ def escenarios(
     )
 
 
-@router.post("/rutas/escenarios/calcular")
-def calcular_escenarios(user: Usuario = Depends(auth.require_route("/rutas/escenarios")), session: Session = Depends(get_session)):
+@router.post("/v2/rutas/escenarios/calcular")
+def calcular_escenarios(user: Usuario = Depends(auth.require_route("/v2/rutas/escenarios")), session: Session = Depends(get_session)):
     scenarios.calcular_todos(session, user.usuario)
     session.commit()
-    return RedirectResponse("/rutas/escenarios?ok=Calculados los 5 escenarios", status_code=303)
+    return RedirectResponse("/v2/rutas/escenarios?ok=Calculados los 5 escenarios", status_code=303)
 
 
-@router.post("/rutas/escenarios/{esc_id}/propuesta")
-def propuesta(esc_id: int, user: Usuario = Depends(auth.require_route("/rutas/escenarios")), session: Session = Depends(get_session)):
+@router.post("/v2/rutas/escenarios/{esc_id}/propuesta")
+def propuesta(esc_id: int, user: Usuario = Depends(auth.require_route("/v2/rutas/escenarios")), session: Session = Depends(get_session)):
     e = session.get(Escenario, esc_id)
     if e is None:
         raise HTTPException(404)
     scenarios.aprobar_propuesta(session, e, user.usuario)
     session.commit()
-    return RedirectResponse(f"/rutas/escenarios?ver={e.id}&ok=Escenario marcado como propuesta", status_code=303)
+    return RedirectResponse(f"/v2/rutas/escenarios?ver={e.id}&ok=Escenario marcado como propuesta", status_code=303)
 
 
-@router.get("/rutas/modelo")
-def modelo(request: Request, user: Usuario = Depends(auth.require_route("/rutas/modelo")), session: Session = Depends(get_session)):
+@router.get("/v2/rutas/modelo")
+def modelo(request: Request, user: Usuario = Depends(auth.require_route("/v2/rutas/modelo")), session: Session = Depends(get_session)):
     m = service_time.modelo_actual(session)
     ejemplos = [
         ("Bar, 3 cajas, acceso normal", m.predecir(3, "normal", "bar", 1)),
@@ -171,9 +174,9 @@ def modelo(request: Request, user: Usuario = Depends(auth.require_route("/rutas/
     )
 
 
-@router.post("/rutas/modelo/reentrenar")
-def reentrenar(user: Usuario = Depends(auth.require_route("/rutas/modelo")), session: Session = Depends(get_session)):
+@router.post("/v2/rutas/modelo/reentrenar")
+def reentrenar(user: Usuario = Depends(auth.require_route("/v2/rutas/modelo")), session: Session = Depends(get_session)):
     m = service_time.modelo_actual(session, forzar=True)
     audit.log(session, user.usuario, "reentrenar_modelo_tiempos", "modelo_tiempos", n=m.n_entregas, mae=m.mae)
     session.commit()
-    return RedirectResponse("/rutas/modelo?ok=Modelo reentrenado", status_code=303)
+    return RedirectResponse("/v2/rutas/modelo?ok=Modelo reentrenado", status_code=303)
