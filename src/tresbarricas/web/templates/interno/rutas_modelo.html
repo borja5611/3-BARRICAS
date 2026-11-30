@@ -1,0 +1,29 @@
+{% extends "interno/base.html" %}
+{% block title %}Modelo de tiempos{% endblock %}
+{% block content %}
+<h1>Modelo de tiempos de servicio</h1>
+<div class="card">
+  <p><strong>{{ m.descripcion }}</strong></p>
+  {% if not m.usa_formula %}
+  <p class="muted">GradientBoostingRegressor (200 árboles, profundidad 3) con cajas, acceso, tipo de local y día de la semana. Validación con el 20 % final por fecha ({{ m.n_validacion }} entregas desde el {{ m.fecha_corte }}). Entrenado con {{ m.n_entregas|num }} entregas.</p>
+  {% endif %}
+  <p class="muted">Entregas en el historial ahora: {{ entregas|num }}. Cada entrega registrada en la app del conductor se añade al historial.</p>
+  <form method="post" action="/rutas/modelo/reentrenar"><button type="submit">Reentrenar</button></form>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <h2>Predicciones de ejemplo</h2>
+    <table>{% for t, v in ejemplos %}<tr><td>{{ t }}</td><td class="num">{{ v|num(1) }} min</td></tr>{% endfor %}</table>
+  </div>
+  {% if m.importancias %}
+  <div class="card">
+    <h2>Importancia de las variables</h2>
+    {% for k, v in m.importancias.items() %}
+      <div style="display:grid;grid-template-columns:10rem 1fr 3rem;gap:.5rem;align-items:center;margin:.2rem 0">
+        <span>{{ k }}</span><div class="barra-fondo"><div class="barra" style="width:{{ (v * 100)|round(1) }}%"></div></div><span class="num">{{ v|num(2) }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

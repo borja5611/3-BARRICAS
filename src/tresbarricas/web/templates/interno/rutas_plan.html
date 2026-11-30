@@ -1,0 +1,92 @@
+{% extends "interno/base.html" %}
+{% block title %}Plan de reparto{% endblock %}
+{% block content %}
+<h1>Plan de reparto · {{ fecha|fecha_larga }}</h1>
+<form method="get" action="/rutas/plan" class="form-row card">
+  <div><label for="fecha">Día de reparto</label><input id="fecha" name="fecha" type="date" value="{{ fecha.isoformat() }}"></div>
+  <div><button type="submit" class="gris">Ver</button></div>
+  <div class="muted">Mañana: <a href="/rutas/plan?fecha={{ manana.isoformat() }}">{{ manana|fecha }}</a>{% if fechas %} · Con pedidos confirmados: {% for d in fechas %}<a href="/rutas/plan?fecha={{ d.isoformat() }}">{{ d|fecha }}</a>{{ ', ' if not loop.last else '' }}{% endfor %}{% endif %}</div>
+</form>
+
+{% if not plan or plan.estado == 'borrador' %}
+<div class="card">
+  <p>{{ pendientes|length }} pedidos confirmados para este día{% if plan %} · plan en borrador calculado{% endif %}.</p>
+  {% if puede_escribir %}
+  <form method="post" action="/rutas/plan/calcular" class="inline-form">
+    <input type="hidden" name="fecha" value="{{ fecha.isoformat() }}">
+    <button type="submit">{% if fecha == manana %}Calcular plan de mañana{% else %}Calcular plan del {{ fecha|fecha }}{% endif %}</button>
+  </form>
+  {% endif %}
+  {% if plan and puede_escribir %}
+  <form method="post" action="/rutas/plan/{{ plan.id }}/aprobar" class="inline-form" data-confirm="¿Aprobar el plan? Se generarán los avisos de franja a los clientes.">
+    <button type="submit" class="verde">Aprobar plan</button>
+  </form>
+  {% endif %}
+  {% if not puede_escribir %}<p class="muted">Acceso de lectura: el plan lo calcula y aprueba el jefe de almacén.</p>{% endif %}
+  <p class="muted">Sin aprobación no se generan avisos ni hojas de conductor.</p>
+</div>
+{% else %}
+<div class="aviso ok">Plan aprobado por {{ plan.aprobado_por }} el {{ plan.aprobado_en|fecha_hora }} ({{ plan.estado }}).</div>
+{% endif %}
+
+{% if res %}
+<div class="grid">
+  <div class="card"><div class="kpi">{{ res.kpis.pedidos_atendidos }}/{{ res.kpis.pedidos_totales }}</div><div class="kpi-label">Pedidos atendidos</div></div>
+  <div class="card"><div class="kpi">{{ res.kpis.km|num(1) }}</div><div class="kpi-label">Km</div></div>
+  <div class="card"><div class="kpi">{{ res.kpis.litros|num(1) }} l</div><div class="kpi-label">Gasóleo · {{ res.kpis.co2_kg|num(1) }} kg CO₂</div></div>
+  <div class="card"><div class="kpi">{{ res.kpis.horas_reparto|num(1) }} h</div><div class="kpi-label">Horas de reparto</div></div>
+  <div class="card"><div class="kpi">{{ res.kpis.ocupacion|pct }}</div><div class="kpi-label">Ocupación</div></div>
+</div>
+{% for a in res.avisos %}<div class="aviso">{{ a }}</div>{% endfor %}
+<p class="muted">{{ res.motor }}{% if res.modelo_tiempos %} · {{ res.modelo_tiempos }}{% endif %}</p>
+<div class="mapa card">{{ mapa }}</div>
+
+<div class="card">
+  <h2>Paradas</h2>
+  <div class="tabla-scroll">
+  <table>
+    <thead><tr><th>Furgoneta</th><th>Vuelta</th><th>#</th><th>Pedido</th><th>Cliente</th><th>Ventana</th><th class="num">Cajas</th><th>Llegada prevista</th><th>Franja avisada</th>{% if puede_escribir and plan.estado == 'borrador' %}<th>Mover a</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for par in paradas %}
+      <tr>
+        <td>{{ par.vehiculo_codigo or 'Aplazado' }}</td><td>{{ par.vuelta or '—' }}</td><td>{{ par.orden }}</td>
+        <td><a href="/pedidos/{{ par.pedido.numero }}">{{ par.pedido.numero }}</a></td>
+        <td>{{ par.cliente_codigo }} · {{ par.cliente.nombre }} <small class="muted">({{ par.cliente.zona_codigo }})</small></td>
+        <td>{{ par.cliente.ventana_inicio }}–{{ par.cliente.ventana_fin }}</td>
+        <td class="num">{{ par.pedido.total_cajas }}</td>
+        <td>{{ par.llegada_prevista or '—' }}</td>
+        <td>{% if par.franja_aviso_inicio %}{{ par.franja_aviso_inicio }}–{{ par.franja_aviso_fin }}{% else %}—{% endif %}</td>
+        {% if puede_escribir and plan.estado == 'borrador' %}
+        <td>
+          <form method="post" action="/rutas/plan/{{ plan.id }}/mover" class="form-row" style="grid-template-columns:1fr auto">
+            <input type="hidden" name="parada_id" value="{{ par.id }}">
+            <select name="destino" aria-label="Mover parada {{ par.id }}">
+              {% for v in vehiculos %}{% for n in [1, 2] %}<option value="{{ v.codigo }}:{{ n }}" {{ 'selected' if par.vehiculo_codigo == v.codigo and par.vuelta == n else '' }}>{{ v.codigo }} · vuelta {{ n }}</option>{% endfor %}{% endfor %}
+              <option value="aplazar" {{ 'selected' if not par.vehiculo_codigo else '' }}>Aplazar</option>
+            </select>
+            <button type="submit" class="gris">Mover</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Orden de carga</h2>
+  <p class="muted">Lo último en entregarse, al fondo de la furgoneta.</p>
+  {% for veh, vueltas in res.orden_carga.items() %}
+    {% for carga in vueltas %}<p><strong>{{ veh }} · vuelta {{ loop.index }}:</strong> {{ carga|join(' → ') }}</p>{% endfor %}
+  {% endfor %}
+</div>
+{% if res.aplazados %}
+<div class="card">
+  <h2>Aplazados</h2>
+  {% for a in res.aplazados %}<p>{{ a.cliente }} · {{ a.nombre }} · {{ a.cajas }} cajas · {{ a.motivo }}{% if a.obligatorio %} <span class="badge rojo">obligatorio</span>{% endif %}</p>{% endfor %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

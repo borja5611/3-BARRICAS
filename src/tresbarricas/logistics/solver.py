@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 
 from pyvrp import Model, PenaltyParams, SolveParams
@@ -43,6 +44,7 @@ class ParadaIn:
     servicio_min: float
     obligatorio: bool
     numero: str | None = None
+    n_pedidos: int = 1  # pedidos agrupados en esta parada (días fijos por zona)
 
 
 @dataclass
@@ -150,10 +152,13 @@ def _resolver(ctx: _Ctx, dur: list[list[int]]) -> tuple[object, bool, float]:
     # La escala de costes (1 unidad = 0,00001 €) exige penalizaciones altas para que la capacidad
     # y las ventanas se respeten siempre.
     params = SolveParams(penalty=PenaltyParams(max_penalty=1e12, solutions_between_updates=50))
-    res = _construir(ctx, dur, False).solve(criterio, seed=1, display=False, params=params)
-    if res.is_feasible():
-        return res.best, False, res.cost()
-    res = _construir(ctx, dur, True).solve(criterio, seed=1, display=False, params=params)
+    with warnings.catch_warnings():
+        # Si los obligatorios no caben, PyVRP avisa; el motor lo gestiona relajándolos y avisando en pantalla.
+        warnings.simplefilter("ignore")
+        res = _construir(ctx, dur, False).solve(criterio, seed=1, display=False, params=params)
+        if res.is_feasible():
+            return res.best, False, res.cost()
+        res = _construir(ctx, dur, True).solve(criterio, seed=1, display=False, params=params)
     return res.best, True, res.cost()
 
 
@@ -214,7 +219,7 @@ def _vacio(paradas, vehiculos, p: Parametros, excluidas) -> dict:
         "motor": MOTOR,
         "vehiculos": [],
         "aplazados": aplazados,
-        "kpis": _kpis([], aplazados, len(paradas), p, vehiculos),
+        "kpis": _kpis([], aplazados, sum(x.n_pedidos for x in paradas), p, vehiculos),
         "orden_carga": {},
         "avisos": [],
         "pasadas": [],
@@ -223,7 +228,7 @@ def _vacio(paradas, vehiculos, p: Parametros, excluidas) -> dict:
 
 def _aplazado(p: ParadaIn, motivo: str) -> dict:
     return {"ref": p.ref, "numero": p.numero, "cliente": p.cliente, "nombre": p.nombre, "cajas": p.cajas, "motivo": motivo,
-            "obligatorio": p.obligatorio, "lat": p.lat, "lon": p.lon}
+            "obligatorio": p.obligatorio, "lat": p.lat, "lon": p.lon, "n_pedidos": p.n_pedidos}
 
 
 def _extraer(ctx: _Ctx, sol, dur: list[list[int]], relajado: bool) -> dict:
@@ -275,6 +280,7 @@ def _extraer(ctx: _Ctx, sol, dur: list[list[int]], relajado: bool) -> dict:
                 "servicio_min": round(par.servicio_min, 1),
                 "en_ventana": utils.hhmm_to_min(par.ventana_inicio) <= llegada <= utils.hhmm_to_min(par.ventana_fin),
                 "obligatorio": par.obligatorio,
+                "n_pedidos": par.n_pedidos,
             })
             actual["cajas"] += par.cajas
             prev_loc = loc
@@ -319,7 +325,7 @@ def _extraer(ctx: _Ctx, sol, dur: list[list[int]], relajado: bool) -> dict:
         "motor": MOTOR,
         "vehiculos": vehs_out,
         "aplazados": aplazados,
-        "kpis": _kpis(vehs_out, aplazados, total, ctx.p, ctx.vehiculos),
+        "kpis": _kpis(vehs_out, aplazados, sum(p.n_pedidos for p in ctx.paradas + ctx.excluidas), ctx.p, ctx.vehiculos),
         "orden_carga": orden_carga,
         "avisos": avisos,
         "obligatorios_relajados": relajado,
@@ -337,11 +343,12 @@ def _kpis(vehs: list[dict], aplazados: list[dict], total: int, p: Parametros, ve
     usados = len(vehs)
     coste = km * p.coste_km + min_rep / 60 * p.coste_hora + usados * p.coste_fijo
     atendidos = len(paradas)
+    pedidos_atendidos = sum(pp.get("n_pedidos", 1) for pp in paradas)
     cap_disponible = sum(v.capacidad * 2 for v in vehiculos) - cajas
     return {
         "pedidos_totales": total,
-        "pedidos_atendidos": atendidos,
-        "aplazados": len(aplazados),
+        "pedidos_atendidos": pedidos_atendidos,
+        "aplazados": sum(a.get("n_pedidos", 1) for a in aplazados),
         "paradas": atendidos,
         "cajas_servidas": cajas,
         "km": round(km, 1),
@@ -357,6 +364,7 @@ def _kpis(vehs: list[dict], aplazados: list[dict], total: int, p: Parametros, ve
         "coste_total_eur": round(coste, 2),
         "coste_por_entrega_eur": round(coste / atendidos, 2) if atendidos else None,
         "penalizacion_aplazados_eur": round(len(aplazados) * p.penalizacion, 2),
+        "paradas_aplazadas": len(aplazados),
         "capacidad_disponible_cajas": cap_disponible,
         "entregas_por_vehiculo": round(atendidos / usados, 1) if usados else 0,
     }

@@ -1,0 +1,59 @@
+{% extends "interno/base.html" %}
+{% block title %}Escenarios{% endblock %}
+{% block content %}
+<h1>Escenarios de reparto · semana del 30/11 al 04/12/2026</h1>
+<div class="aviso info"><strong>{{ texto }}</strong></div>
+<div class="acciones">
+  <form method="post" action="/rutas/escenarios/calcular" class="inline-form"><button type="submit">Calcular 5 escenarios</button></form>
+</div>
+<p class="muted">Los cinco escenarios usan los mismos pedidos de partida (misma semilla) y la misma matriz de tiempos. Escenario 5: {{ etiqueta_manual }} Días fijos: si el día de zona cae fuera de la semana se toma el primero de la semana (régimen estable).</p>
+
+{% if lote %}
+<div class="card tabla-scroll">
+  <h2>Comparativa semanal (diferencias frente al escenario 1)</h2>
+  <table>
+    <thead><tr><th>Indicador</th>{% for e in lote %}<th class="num">{{ e.nombre }}{% if e.estado == 'propuesta_aprobada' %}<br><span class="badge verde">propuesta</span>{% endif %}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for f in tabla %}
+      <tr>
+        <td>{{ f.etiqueta }}</td>
+        {% for c in f.celdas %}
+        <td class="num">
+          {% if c.valor is none %}—{% elif f.dec is none %}{{ c.valor|pct }}{% else %}{{ c.valor|num(f.dec) }}{% endif %}
+          {% if not loop.first and c.diff is not none %}<br><small class="muted">{{ '+' if c.diff > 0 else '' }}{% if f.dec is none %}{{ (c.diff * 100)|num(1) }} p.p.{% else %}{{ c.diff|num(f.dec) }}{% if c.pct is not none %} ({{ '+' if c.pct > 0 else '' }}{{ c.pct|pct(1) }}){% endif %}{% endif %}</small>{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">CO₂: litros × 2,64 kg (factor aproximado del gasóleo). Coste total: km × coste por km + horas × coste hora conductor + coste fijo por furgoneta usada. Velocidades por franja supuestas.</p>
+</div>
+
+<div class="card">
+  <h2>Detalle por escenario y día</h2>
+  <form method="get" action="/rutas/escenarios" class="form-row">
+    <div><label for="ver">Escenario</label><select id="ver" name="ver">{% for e in lote %}<option value="{{ e.id }}" {{ 'selected' if sel and sel.id == e.id else '' }}>{{ e.nombre }}</option>{% endfor %}</select></div>
+    <div><label for="dia">Día</label><select id="dia" name="dia">{% for d in dias %}<option value="{{ d.isoformat() }}" {{ 'selected' if dia == d.isoformat() else '' }}>{{ d|fecha_larga }}</option>{% endfor %}</select></div>
+    <div><button type="submit" class="gris">Ver</button></div>
+  </form>
+  {% if sel %}
+    <form method="post" action="/rutas/escenarios/{{ sel.id }}/propuesta" class="inline-form"><button type="submit" class="sec">Marcar «{{ sel.nombre }}» como propuesta para la dirección</button></form>
+  {% endif %}
+  {% if res_dia %}
+    {% for a in res_dia.avisos %}<div class="aviso">{{ a }}</div>{% endfor %}
+    <div class="mapa">{{ mapa }}</div>
+    {% for v in res_dia.vehiculos %}
+      <h3>{{ v.nombre }} ({{ v.etiqueta }}) · {{ v.km_total|num(1) }} km · {{ v.inicio }}–{{ v.fin }}</h3>
+      {% for vu in v.vueltas %}
+        <p><strong>Vuelta {{ vu.vuelta }}</strong> ({{ vu.cajas }} cajas): {% for p in vu.paradas %}{{ p.cliente }} {{ p.llegada }}{{ ' · ' if not loop.last else '' }}{% endfor %}</p>
+      {% endfor %}
+    {% endfor %}
+    {% if res_dia.aplazados %}<p><strong>Aplazados:</strong> {% for a in res_dia.aplazados %}{{ a.cliente }} ({{ a.cajas }}){{ ', ' if not loop.last else '' }}{% endfor %}</p>{% endif %}
+  {% endif %}
+</div>
+{% else %}
+<p class="muted">Aún no hay escenarios calculados.</p>
+{% endif %}
+<p class="nota-fija">{{ texto }}</p>
+{% endblock %}
