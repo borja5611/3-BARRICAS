@@ -1,17 +1,48 @@
 {% extends "conductor/base.html" %}
 {% block content %}
+{% if conduciendo %}
+{# Modo conducción: solo la siguiente parada, la hora prevista y el botón de navegar #}
+<section class="conduccion" aria-live="polite">
+  <p class="conduccion-etiqueta">Siguiente parada</p>
+  <h1 class="conduccion-nombre">{{ conduciendo.cliente.nombre }}</h1>
+  <p class="conduccion-hora">Llegada prevista <strong>{{ conduciendo.llegada_prevista }}</strong></p>
+  <a class="btn grande conduccion-boton nav-preferida" href="{{ nav[conduciendo.id].google }}"
+     data-google="{{ nav[conduciendo.id].google }}" data-waze="{{ nav[conduciendo.id].waze }}" data-apple="{{ nav[conduciendo.id].apple }}"
+     target="_blank" rel="noopener">Navegar</a>
+  <a class="btn grande sec conduccion-boton" href="/conductor#parada-{{ conduciendo.id }}">Estoy parado</a>
+  <p class="muted">Para registrar la entrega, pulsa «Estoy parado» con el vehículo detenido.</p>
+</section>
+{% else %}
 <h1>Hoja del día · {{ user.vehiculo_codigo }}</h1>
 {% if not plan %}
 <p>No hay un plan aprobado con paradas para tu furgoneta.</p>
 <p class="muted">La hoja aparece cuando el jefe de almacén aprueba el plan de reparto.</p>
 {% else %}
 <p class="muted">{{ plan.fecha|fecha_larga }} · {{ paradas|length }} paradas</p>
+<div class="navegacion-pref">
+  <label for="app-nav">App de navegación</label>
+  <select id="app-nav">
+    <option value="google">Google Maps</option>
+    <option value="waze">Waze</option>
+    <option value="apple">Apple Maps</option>
+  </select>
+  <small class="muted">Se ve en la pantalla del coche con Android Auto o CarPlay.</small>
+</div>
+{% if siguiente %}
+<a class="btn grande nav-preferida ir-siguiente" href="{{ nav[siguiente.id].google }}" target="_blank" rel="noopener"
+   data-google="{{ nav[siguiente.id].google }}" data-waze="{{ nav[siguiente.id].waze }}" data-apple="{{ nav[siguiente.id].apple }}">Ir a la siguiente parada · {{ siguiente.cliente.nombre }}</a>
+{% endif %}
 {% for par in paradas %}
 <div class="parada" id="parada-{{ par.id }}">
   <div class="cab"><span class="orden">{{ par.vuelta }}.{{ par.orden }}</span><span class="badge {{ par.estado|badge }}">{{ par.estado.replace('_', ' ') }}</span></div>
   <h2 style="margin:.2rem 0">{{ par.cliente.nombre }}</h2>
   <p class="muted" style="margin:0">{{ zonas.get(par.cliente.zona_codigo, par.cliente.zona_codigo) }} · ventana {{ par.cliente.ventana_inicio }}–{{ par.cliente.ventana_fin }} · acceso {{ par.cliente.acceso }}</p>
   <p style="margin:.3rem 0">{{ par.pedido.total_cajas }} cajas · llegada prevista <strong>{{ par.llegada_prevista }}</strong> · pedido {{ par.pedido.numero }}</p>
+  <div class="nav-apps">
+    <a class="btn gris" href="{{ nav[par.id].google }}" target="_blank" rel="noopener">Google Maps</a>
+    <a class="btn gris" href="{{ nav[par.id].waze }}" target="_blank" rel="noopener">Waze</a>
+    <a class="btn gris" href="{{ nav[par.id].apple }}" target="_blank" rel="noopener">Apple Maps</a>
+  </div>
   {% if par.estado in ['pendiente', 'en_camino'] %}
   <div class="acciones">
     {% if par.estado == 'pendiente' %}
@@ -22,5 +53,14 @@
   {% endif %}
 </div>
 {% endfor %}
+{% if tramos_google %}
+<section class="card">
+  <h2>Ruta completa en Google Maps</h2>
+  <p class="muted">Por tramos de hasta 3 paradas intermedias (límite de Google Maps en el móvil). Cada tramo empieza donde acaba el anterior.</p>
+  <ol>{% for url in tramos_google %}<li><a href="{{ url }}" target="_blank" rel="noopener">Tramo {{ loop.index }}</a></li>{% endfor %}</ol>
+  {% if plan_v3 %}<p><a href="/rutas/plan/{{ plan_v3.id }}.gpx">Descargar GPX</a> · <a href="/rutas/plan/{{ plan_v3.id }}.kml">Descargar KML</a></p>{% endif %}
+</section>
+{% endif %}
+{% endif %}
 {% endif %}
 {% endblock %}

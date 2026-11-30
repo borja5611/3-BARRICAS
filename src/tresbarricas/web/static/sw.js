@@ -1,7 +1,7 @@
 /* 3-BARRICAS · service worker: cachea estáticos y la hoja del día (portal y conductor). No usa ubicación. */
 "use strict";
-var CACHE = "tb-v1";
-var ESTATICOS = ["/static/app.css", "/static/app.js", "/static/conductor.js", "/static/icono.svg"];
+var CACHE = "tb-v2";
+var ESTATICOS = ["/static/app.css", "/static/app.js", "/static/conductor.js", "/static/conductor_nav.js", "/static/icono.svg"];
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ESTATICOS); }).catch(function () {}));

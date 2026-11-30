@@ -202,6 +202,35 @@ def plan_geojson(out) -> dict:
     return {"type": "FeatureCollection", "attribution": ATRIBUCION_OSM, "features": feats}
 
 
+def _plan_con_permiso(session: Session, plan_id: int, user: Usuario) -> PlanV3:
+    p = session.get(PlanV3, plan_id)
+    if p is None:
+        raise HTTPException(404)
+    if user.rol == "conductor":
+        rp = session.get(RutaPlantilla, p.ruta_codigo)
+        if rp is None or rp.vehiculo_codigo != user.vehiculo_codigo or p.estado == "borrador":
+            raise HTTPException(403, "Este plan no es de tu furgoneta.")
+    return p
+
+
+@router.get("/rutas/plan/{plan_id}.gpx")
+def plan_gpx(plan_id: int, user: Usuario = Depends(auth.require_roles("gerencia", "almacen", "conductor")), session: Session = Depends(get_session)):
+    from ..routing_v3 import navegacion
+
+    p = _plan_con_permiso(session, plan_id, user)
+    return Response(navegacion.gpx(planes.leer_out(p)), media_type="application/gpx+xml",
+                    headers={"Content-Disposition": f'attachment; filename="ruta_{p.ruta_codigo}_{p.fecha.isoformat()}.gpx"'})
+
+
+@router.get("/rutas/plan/{plan_id}.kml")
+def plan_kml(plan_id: int, user: Usuario = Depends(auth.require_roles("gerencia", "almacen", "conductor")), session: Session = Depends(get_session)):
+    from ..routing_v3 import navegacion
+
+    p = _plan_con_permiso(session, plan_id, user)
+    return Response(navegacion.kml(planes.leer_out(p)), media_type="application/vnd.google-earth.kml+xml",
+                    headers={"Content-Disposition": f'attachment; filename="ruta_{p.ruta_codigo}_{p.fecha.isoformat()}.kml"'})
+
+
 @router.get("/api/rutas/plan/{plan_id}.geojson")
 def api_plan(plan_id: int, user: Usuario = Depends(auth.require_roles("gerencia", "almacen")), session: Session = Depends(get_session)):
     p = session.get(PlanV3, plan_id)

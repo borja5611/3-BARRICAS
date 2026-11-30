@@ -64,6 +64,12 @@
     </ol>
     {% if out.no_servibles %}<h2>No servibles con {{ out.vehiculo }}</h2><ul>{% for n in out.no_servibles %}<li>{{ n.nombre }} ({{ n.cajas }} cajas): {{ n.motivo }}</li>{% endfor %}</ul>{% endif %}
     {% if out.aplazados %}<h2>Sin hueco</h2><ul>{% for n in out.aplazados %}<li>{{ n.nombre }}: {{ n.motivo }}</li>{% endfor %}</ul>{% endif %}
+    {% if guardado %}
+    <div class="rm-ficha">
+      <img src="/rutas/qr.png" alt="Código QR que abre la hoja del conductor en el móvil" width="96" height="96">
+      <div><strong>Hoja en el móvil del conductor</strong><br><a href="/rutas/plan/{{ guardado.id }}.gpx">GPX</a> · <a href="/rutas/plan/{{ guardado.id }}.kml">KML</a></div>
+    </div>
+    {% endif %}
     <p class="muted" style="font-size:.8rem">Motor {{ out.version_motor }} · tráfico {{ out.perfil_trafico }} · {{ out.kpis.pasadas }} pasadas de la matriz por hora · {{ out.grafo }}</p>
     {% endif %}
   </aside>
