@@ -80,11 +80,11 @@ def proponer_fecha(
     session: Session, cliente: Cliente, momento: datetime, fecha_solicitada: date | None, urgente: bool = False
 ) -> date:
     """Fecha de entrega: la solicitada si es día de su zona y no anterior a la mínima; si no, la mínima (9.2)."""
-    minima = zones.fecha_entrega(session, cliente.zona_codigo, momento, urgente=urgente)
+    minima = zones.fecha_entrega(session, cliente.zona_codigo, momento, urgente=urgente, cliente=cliente.codigo)
     if fecha_solicitada and fecha_solicitada >= minima:
         if urgente and utils.es_laborable(fecha_solicitada):
             return fecha_solicitada
-        if zones.es_dia_de_zona(session, cliente.zona_codigo, fecha_solicitada):
+        if zones.es_dia_de_zona(session, cliente.zona_codigo, fecha_solicitada, cliente=cliente.codigo):
             return fecha_solicitada
     return minima
 
@@ -157,7 +157,7 @@ def evaluar(
     # P06
     if solicitada is not None and solicitada != fecha:
         zona = session.get(Zona, cliente.zona_codigo)
-        dias = zones.dias_por_zona(session).get(cliente.zona_codigo, set())
+        dias = zones.dias_cliente(session, cliente)
         proximo = zones.siguiente_dia_zona(dias, solicitada, incluido=True) if dias else fecha
         if proximo < fecha:
             proximo = fecha

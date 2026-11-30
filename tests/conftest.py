@@ -131,3 +131,73 @@ def mini_grafo(mini_grafo_dir):
     from tresbarricas.geo import grafo
 
     return grafo.cargar(mini_grafo_dir)
+
+
+# ---------------------------------------------------------------------------
+# v3: mini-mundo (rejilla sintética que cubre los 15 municipios + mundo v3 con 2 semanas de historia)
+# ---------------------------------------------------------------------------
+
+MINI_MUNDO_SEMANAS = 2
+MUNDO_TEMPLATE = _TMP / "mundo_v3_template.sqlite3"
+
+
+@pytest.fixture(scope="session")
+def mini_mundo_grafo_dir() -> Path:
+    from tresbarricas.geo import sintetico
+
+    d = _TMP / "grafo_sintetico"
+    if not (d / "aristas.npz").exists():
+        sintetico.construir(d)
+    os.environ["BARRICAS_GRAFO_DIR"] = str(d)
+    return d
+
+
+@pytest.fixture(scope="session")
+def mundo_template(mini_mundo_grafo_dir) -> Path:
+    from tresbarricas import world_v3
+    from tresbarricas.geo import grafo
+
+    db.configure(f"sqlite:///{MUNDO_TEMPLATE.as_posix()}")
+    db.drop_all()
+    db.create_all()
+    with db.session_scope() as s:
+        world_v3.generar(s, grafo.cargar(mini_mundo_grafo_dir), semanas=MINI_MUNDO_SEMANAS)
+    db.get_engine().dispose()
+    return MUNDO_TEMPLATE
+
+
+@pytest.fixture()
+def mundo_db(mundo_template) -> Path:
+    target = _TMP / f"mundo_{next(_counter)}.sqlite3"
+    shutil.copyfile(mundo_template, target)
+    db.configure(f"sqlite:///{target.as_posix()}")
+    yield target
+    db.get_engine().dispose()
+
+
+@pytest.fixture()
+def mundo(mundo_db):
+    s = db.new_session()
+    try:
+        yield s
+    finally:
+        s.close()
+
+
+@pytest.fixture()
+def mundo_client(mundo_db):
+    from tresbarricas.web.app import app
+
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture()
+def mundo_login(mundo_client):
+    def _login(usuario: str, password: str = "demo1234"):
+        mundo_client.cookies.clear()
+        r = do_login(mundo_client, usuario, password)
+        assert r.status_code == 303, r.text
+        return mundo_client
+
+    return _login

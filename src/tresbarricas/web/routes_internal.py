@@ -18,6 +18,7 @@ from ..customers import c360
 from ..db import get_session
 from ..logistics import plan_dia
 from ..models import (
+    NodoCliente,
     AltaCliente,
     Articulo,
     Bodega,
@@ -177,6 +178,7 @@ def maestros(request: Request, seccion: str = "clientes", user: Usuario = Depend
         bodegas=session.scalars(select(Bodega).order_by(Bodega.orden)).all(),
         articulos=session.scalars(select(Articulo).order_by(Articulo.codigo)).all(),
         clientes=session.scalars(select(Cliente).order_by(Cliente.codigo)).all(),
+        ajustes={n.cliente_codigo: n for n in session.scalars(select(NodoCliente))},
         zonas=session.scalars(select(Zona).order_by(Zona.codigo)).all(),
         dias_zona=dias_zona,
         vehiculos=session.scalars(select(Vehiculo).order_by(Vehiculo.codigo)).all(),

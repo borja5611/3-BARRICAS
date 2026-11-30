@@ -95,7 +95,14 @@ _lock = threading.Lock()
 
 
 def directorio() -> Path:
-    return config.settings.grafo_dir
+    """Grafo de OpenStreetMap si existe; si no, el grafo sintético de respaldo (la interfaz lo avisa)."""
+    d = config.settings.grafo_dir
+    if existe(d):
+        return d
+    sintetico = config.settings.osm_dir / "grafo_sintetico"
+    if existe(sintetico):
+        return sintetico
+    return d
 
 
 def existe(d: Path | None = None) -> bool:

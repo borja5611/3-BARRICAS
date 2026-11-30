@@ -98,7 +98,7 @@ def ficha(codigo: str, request: Request, user: Usuario = Depends(requiere), sess
     ).all()
     avisos = session.scalars(select(Notificacion).where(Notificacion.cliente_codigo == c.codigo).order_by(Notificacion.id.desc()).limit(10)).all()
     tareas = session.scalars(select(TareaComercial).where(TareaComercial.cliente_codigo == c.codigo).order_by(TareaComercial.id.desc())).all()
-    dias = sorted(zones.dias_por_zona(session).get(c.zona_codigo, set()))
+    dias = sorted(zones.dias_cliente(session, c))
     prob = c360.probabilidades(session).get(c.codigo)
     return render(
         request,

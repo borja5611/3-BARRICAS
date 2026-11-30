@@ -216,7 +216,7 @@ def datos(request: Request, user: Usuario = Depends(requiere_cliente), session: 
     c = _cliente(session, user)
     from ..logistics import zones
 
-    dias = sorted(zones.dias_por_zona(session).get(c.zona_codigo, set()))
+    dias = sorted(zones.dias_cliente(session, c))
     return render(
         request,
         "portal/datos.html",

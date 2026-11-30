@@ -166,7 +166,7 @@ def enviar(
     transicion(pedido, "RECIBIDO")
     res = evaluar_pedido(session, pedido, fecha_solicitada)
     pedido.fecha_entrega = res.fecha_propuesta or zones.fecha_entrega(
-        session, cliente.zona_codigo, momento_referencia(session, pedido), urgente=urgente
+        session, cliente.zona_codigo, momento_referencia(session, pedido), urgente=urgente, cliente=cliente.codigo
     )
     _registrar_hallazgos(session, pedido, res)
     audit.log(session, usuario, "crear_pedido", f"pedido:{pedido.numero}", canal=canal, reglas=res.reglas)
@@ -188,7 +188,7 @@ def confirmar(session: Session, pedido: Pedido, usuario: str, automatico: bool =
     if any(i.severidad == "bloqueante" for i in abiertas):
         raise HTTPException(409, "Hay incidencias bloqueantes abiertas.")
     momento = momento_referencia(session, pedido)
-    minima = zones.fecha_entrega(session, pedido.cliente.zona_codigo, momento, urgente=pedido.urgente)
+    minima = zones.fecha_entrega(session, pedido.cliente.zona_codigo, momento, urgente=pedido.urgente, cliente=pedido.cliente_codigo)
     if pedido.fecha_entrega is None or pedido.fecha_entrega < minima:
         pedido.fecha_entrega = minima
     for inc in abiertas:
@@ -235,7 +235,7 @@ def marcar_urgente(session: Session, pedido: Pedido, usuario: str) -> None:
         raise HTTPException(409, "Solo se puede marcar urgente un pedido no planificado.")
     pedido.urgente = True
     pedido.fecha_entrega = zones.fecha_entrega(
-        session, pedido.cliente.zona_codigo, momento_referencia(session, pedido), urgente=True
+        session, pedido.cliente.zona_codigo, momento_referencia(session, pedido), urgente=True, cliente=pedido.cliente_codigo
     )
     audit.log(session, usuario, "marcar_urgente", f"pedido:{pedido.numero}", fecha_entrega=pedido.fecha_entrega.isoformat())
 
@@ -263,7 +263,7 @@ def unir(session: Session, destino: Pedido, lineas: list[tuple[str, int]], usuar
 def no_entregado_a_confirmado(session: Session, pedido: Pedido, dia: date, usuario: str) -> None:
     """NO_ENTREGADO vuelve a CONFIRMADO para el siguiente día de su zona."""
     transicion(pedido, "CONFIRMADO")
-    dias = zones.dias_por_zona(session)[pedido.cliente.zona_codigo]
+    dias = zones.dias_cliente(session, pedido.cliente)
     pedido.fecha_entrega = zones.siguiente_dia_zona(dias, dia)
     audit.log(session, usuario, "reprogramar_pedido", f"pedido:{pedido.numero}", fecha_entrega=pedido.fecha_entrega.isoformat())
 

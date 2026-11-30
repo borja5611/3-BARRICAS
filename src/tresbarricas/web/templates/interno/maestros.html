@@ -42,13 +42,15 @@
 <p class="muted">Catálogo de demostración: denominaciones y formatos a sustituir por el catálogo real; precios ficticios.</p>
 
 {% elif seccion == 'clientes' %}
+{% set revisar = ajustes.values()|selectattr('distancia_snap_m', 'gt', 150)|list %}
+{% if ajustes %}<p class="{{ 'aviso error' if revisar else 'muted' }}">Ajuste al mapa: {{ ajustes|length }} clientes ajustados a la calle más cercana{% if revisar %}; <strong>{{ revisar|length }} a más de 150 m: revisar la ubicación a mano</strong>{% else %}, todos a 150 m o menos{% endif %}.</p>{% endif %}
 <div class="tabla-scroll">
 <table>
   <thead><tr><th>Cliente</th><th>Zona</th><th>Ventana</th><th>Acceso</th><th>Tarifa</th><th>Forma de pago</th><th>Activo</th><th></th></tr></thead>
   <tbody>
   {% for c in clientes %}
   <tr>
-    <td>{{ c.codigo }} · {{ c.nombre }}<br><small class="muted">{{ c.tipo }} · media {{ c.cajas_media }} cajas</small></td>
+    <td>{{ c.codigo }} · {{ c.nombre }}<br><small class="muted">{{ c.tipo }} · media {{ c.cajas_media }} cajas</small>{% set aj = ajustes.get(c.codigo) %}{% if aj %}<br><small class="{{ 'badge rojo' if aj.distancia_snap_m > 150 else 'muted' }}">{% if aj.distancia_snap_m > 150 %}Revisar ubicación: {% endif %}ajuste al mapa {{ aj.distancia_snap_m|num(0) }} m</small>{% endif %}</td>
     <td>{{ c.zona_codigo }}</td>
     <td><input form="f-clientes-{{ c.codigo }}" name="ventana_inicio" value="{{ c.ventana_inicio }}" style="width:4.5rem" {{ '' if puede else 'readonly' }} aria-label="Ventana inicio"> – <input form="f-clientes-{{ c.codigo }}" name="ventana_fin" value="{{ c.ventana_fin }}" style="width:4.5rem" {{ '' if puede else 'readonly' }} aria-label="Ventana fin"></td>
     <td><select form="f-clientes-{{ c.codigo }}" name="acceso" {{ '' if puede else 'disabled' }} aria-label="Acceso">{% for a in ['normal', 'escaleras', 'peatonal'] %}<option {{ 'selected' if c.acceso == a else '' }}>{{ a }}</option>{% endfor %}</select></td>

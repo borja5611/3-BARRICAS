@@ -56,7 +56,7 @@ def repetir_ultimo(session: Session, cliente: Cliente) -> Pedido | None:
 
 
 def proximo_reparto(session: Session, cliente: Cliente) -> date:
-    return zones.fecha_entrega(session, cliente.zona_codigo, config.now())
+    return zones.fecha_entrega(session, cliente.zona_codigo, config.now(), cliente=cliente.codigo)
 
 
 def ultimos_pedidos(session: Session, cliente: Cliente, n: int = 5) -> list[Pedido]:

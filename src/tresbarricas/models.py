@@ -493,3 +493,146 @@ class ConsultaAsistente(Base):
     herramientas_usadas: Mapped[list | None] = mapped_column(JSON, nullable=True)
     respuesta: Mapped[str] = mapped_column(Text)
     proveedor: Mapped[str] = mapped_column(String(32))
+
+
+# ---------------------------------------------------------------------------
+# v3 · Motor de rutas con IA (sección 5 de la v3: únicas tablas nuevas)
+# ---------------------------------------------------------------------------
+
+
+class RutaPlantilla(Base):
+    __tablename__ = "ruta_plantilla"
+    codigo: Mapped[str] = mapped_column(String(16), primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(120))
+    vehiculo_codigo: Mapped[str] = mapped_column(String(8))
+    conductor_usuario: Mapped[str] = mapped_column(String(32))
+    activa: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class ClienteDia(Base):
+    __tablename__ = "cliente_dia"
+    cliente_codigo: Mapped[str] = mapped_column(String(8), primary_key=True)
+    dia_semana: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ruta_codigo: Mapped[str] = mapped_column(String(16))
+    origen: Mapped[str] = mapped_column(String(8), default="manual")  # manual | motor
+    version_calendario: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class NodoCliente(Base):
+    __tablename__ = "nodo_cliente"
+    cliente_codigo: Mapped[str] = mapped_column(String(8), primary_key=True)
+    nodo_osm: Mapped[int] = mapped_column(Integer)  # int64 en SQLite
+    lat_snap: Mapped[float] = mapped_column(Float)
+    lon_snap: Mapped[float] = mapped_column(Float)
+    distancia_snap_m: Mapped[float] = mapped_column(Float)
+
+
+class PlanV3(Base):
+    __tablename__ = "plan_v3"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    fecha: Mapped[date] = mapped_column(Date, index=True)
+    ruta_codigo: Mapped[str] = mapped_column(String(16), index=True)
+    version_motor: Mapped[str] = mapped_column(String(64))
+    salida: Mapped[str] = mapped_column(String(5))
+    fin_tipo: Mapped[str] = mapped_column(String(16))  # almacen | ultima_parada | punto
+    estado: Mapped[str] = mapped_column(String(16), default="borrador")  # borrador | aprobado | en_curso | cerrado
+    kpis_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    geometria_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    orden_carga_json: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    aprobado_por: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    aprobado_en: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    paradas: Mapped[list[ParadaV3]] = relationship(back_populates="plan", cascade="all, delete-orphan", order_by="ParadaV3.orden")
+
+
+class ParadaV3(Base):
+    __tablename__ = "parada_v3"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plan_v3.id"), index=True)
+    orden: Mapped[int] = mapped_column(Integer)
+    pedido_id: Mapped[int | None] = mapped_column(ForeignKey("pedido.id"), nullable=True)
+    cliente_codigo: Mapped[str] = mapped_column(String(8))
+    cajas: Mapped[int] = mapped_column(Integer)
+    llegada_prevista: Mapped[str] = mapped_column(String(5))
+    salida_prevista: Mapped[str] = mapped_column(String(5))
+    ventana_ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    minutos_aparcar: Mapped[float] = mapped_column(Float)
+    minutos_servicio: Mapped[float] = mapped_column(Float)
+    llegada_real: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    salida_real: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    estado: Mapped[str] = mapped_column(String(32), default="pendiente")
+
+    plan: Mapped[PlanV3] = relationship(back_populates="paradas")
+
+
+class TramoReal(Base):
+    __tablename__ = "tramo_real"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    fecha: Mapped[date] = mapped_column(Date, index=True)
+    ruta_codigo: Mapped[str] = mapped_column(String(16))
+    desde: Mapped[str] = mapped_column(String(8))  # cliente o ALG
+    hasta: Mapped[str] = mapped_column(String(8))
+    salida_real: Mapped[datetime] = mapped_column(DateTime)
+    llegada_real: Mapped[datetime] = mapped_column(DateTime)
+    minutos_previstos: Mapped[float] = mapped_column(Float)
+    minutos_reales: Mapped[float] = mapped_column(Float)
+    km_previstos: Mapped[float] = mapped_column(Float)
+    franja: Mapped[int] = mapped_column(Integer)
+
+
+class OrdenHabitual(Base):
+    __tablename__ = "orden_habitual"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    fecha: Mapped[date] = mapped_column(Date, index=True)
+    ruta_codigo: Mapped[str] = mapped_column(String(16))
+    secuencia_json: Mapped[list] = mapped_column(JSON)
+    registrado_por: Mapped[str] = mapped_column(String(32))
+
+
+class Llamada(Base):
+    __tablename__ = "llamada"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    fichero: Mapped[str] = mapped_column(String(255))
+    sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    origen: Mapped[str] = mapped_column(String(16))  # carpeta | subida | webhook
+    telefono: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    recibida_en: Mapped[datetime] = mapped_column(DateTime)
+    duracion_s: Mapped[float | None] = mapped_column(Float, nullable=True)
+    transcripcion: Mapped[str | None] = mapped_column(Text, nullable=True)
+    segmentos_json: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    clasificacion: Mapped[str | None] = mapped_column(String(16), nullable=True)  # pedido | consulta | queja | otro
+    mensaje_id: Mapped[int | None] = mapped_column(ForeignKey("mensaje_entrante.id"), nullable=True)
+    estado: Mapped[str] = mapped_column(String(16), default="nueva")  # nueva | transcrita | interpretada | error
+
+
+class VersionMotor(Base):
+    __tablename__ = "version_motor"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(64))
+    creada_en: Mapped[datetime] = mapped_column(DateTime)
+    componentes_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    metricas_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    estado: Mapped[str] = mapped_column(String(16), default="aspirante")  # aspirante | campeon | retirado
+    promovida_por: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    promovida_en: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class Prospecto(Base):
+    __tablename__ = "prospecto"
+    osm_id: Mapped[str] = mapped_column(String(24), primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(200))
+    tipo: Mapped[str] = mapped_column(String(32))
+    cocina: Mapped[str] = mapped_column(String(120), default="")
+    municipio: Mapped[str] = mapped_column(String(120), default="")
+    direccion: Mapped[str] = mapped_column(String(255), default="")
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    web: Mapped[str] = mapped_column(String(255), default="")
+    telefono_publico: Mapped[str] = mapped_column(String(64), default="")
+    horario: Mapped[str] = mapped_column(String(255), default="")
+    puntuacion: Mapped[float] = mapped_column(Float, default=0.0)
+    ruta_sugerida: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    dia_sugerido: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    desvio_min: Mapped[float | None] = mapped_column(Float, nullable=True)
+    estado: Mapped[str] = mapped_column(String(16), default="nuevo")  # nuevo | contactado | descartado | cliente
+    nota: Mapped[str] = mapped_column(Text, default="")

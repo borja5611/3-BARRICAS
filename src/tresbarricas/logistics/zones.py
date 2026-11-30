@@ -18,6 +18,21 @@ def dias_por_zona(session: Session) -> dict[str, set[int]]:
     return out
 
 
+def dias_cliente(session: Session, cliente) -> set[int]:
+    """Días de reparto de un cliente: `cliente_dia` (v3) si tiene filas; si no, los de su zona (v2)."""
+    from ..models import ClienteDia
+
+    codigo = cliente if isinstance(cliente, str) else cliente.codigo
+    dias = {cd.dia_semana for cd in session.scalars(select(ClienteDia).where(ClienteDia.cliente_codigo == codigo))}
+    if dias:
+        return dias
+    if isinstance(cliente, str):
+        from ..models import Cliente
+
+        cliente = session.get(Cliente, codigo)
+    return dias_por_zona(session).get(cliente.zona_codigo, set()) if cliente is not None else set()
+
+
 def zonas_por_dia(session: Session) -> dict[int, list[str]]:
     out: dict[int, list[str]] = {i: [] for i in range(5)}
     for zona, dias in dias_por_zona(session).items():
@@ -28,7 +43,9 @@ def zonas_por_dia(session: Session) -> dict[int, list[str]]:
     return out
 
 
-def es_dia_de_zona(session: Session, zona: str, d: date) -> bool:
+def es_dia_de_zona(session: Session, zona: str, d: date, cliente: str | None = None) -> bool:
+    if cliente is not None:
+        return d.weekday() in dias_cliente(session, cliente)
     return d.weekday() in dias_por_zona(session).get(zona, set())
 
 
@@ -50,6 +67,7 @@ def fecha_entrega(
     confirmado_en: datetime,
     urgente: bool = False,
     hora_corte: str | None = None,
+    cliente: str | None = None,
 ) -> date:
     """Regla 9.2.
 
@@ -63,7 +81,8 @@ def fecha_entrega(
     corte = hora_corte or utils.param(session, "hora_corte_pedidos", "18:00")
     if confirmado_en.time() > utils.parse_hhmm(corte):
         dia = dia + timedelta(days=1)
-    return siguiente_dia_zona(dias_por_zona(session)[zona], dia)
+    dias = dias_cliente(session, cliente) if cliente is not None else dias_por_zona(session)[zona]
+    return siguiente_dia_zona(dias, dia)
 
 
 def proximos_dias_zona(session: Session, zona: str, desde: date, n: int = 3) -> list[date]:

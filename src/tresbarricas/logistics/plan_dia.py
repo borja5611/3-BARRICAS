@@ -213,7 +213,7 @@ def aprobar(session: Session, plan: PlanReparto, usuario: str) -> int:
             )
             avisos += 1
         else:
-            dias = zones.dias_por_zona(session)[p.cliente.zona_codigo]
+            dias = zones.dias_cliente(session, p.cliente)
             p.fecha_entrega = zones.siguiente_dia_zona(dias, plan.fecha)
             audit.log(session, usuario, "aplazar_pedido", f"pedido:{p.numero}", fecha_entrega=p.fecha_entrega.isoformat())
     audit.log(session, usuario, "aprobar_plan", f"plan:{plan.id}", fecha=plan.fecha.isoformat(), avisos=avisos)
