@@ -41,20 +41,22 @@ def test_una_vuelta_y_orden_de_carga_inverso(mundo):
     entrega = [p.cliente for p in sorted(out.paradas, key=lambda x: x.orden)]
     assert out.orden_carga == [list(reversed(entrega))]  # lo primero en entregarse, junto a la puerta
     assert out.paradas[0].posicion_carga == len(out.paradas)  # la primera parada se carga la última
-    assert 30 <= out.kpis.cajas <= 35
+    assert out.kpis.cajas == sum(p.total_cajas for p in planes.pedidos_ruta(mundo, DIA, "NORTE"))
     assert out.tramos[0].desde == "ALG" and out.tramos[-1].hasta == "ALG"
     assert out.salida == "07:40" and out.kpis.pasadas <= 3
     assert all(t.coords for t in out.tramos)
 
 
 def test_recarga_solo_si_supera_capacidad(mundo):
-    _poner(mundo, "capacidad_furgoneta_cajas", "20")
+    total = sum(p.total_cajas for p in planes.pedidos_ruta(mundo, DIA, "NORTE"))
+    cap = total // 2 + 3
+    _poner(mundo, "capacidad_furgoneta_cajas", str(cap))
     out = _out(mundo, "NORTE")
     assert out.kpis.recarga and out.avisos[0] == "Hace falta volver a Algete: la carga supera la capacidad"
     vueltas = {}
     for p in out.paradas:
         vueltas[p.vuelta] = vueltas.get(p.vuelta, 0) + p.cajas
-    assert set(vueltas) == {1, 2} and all(v <= 20 for v in vueltas.values())
+    assert set(vueltas) == {1, 2} and all(v <= cap for v in vueltas.values())
     assert len(out.orden_carga) == 2
     assert any(t.hasta == "ALG" for t in out.tramos[:-1])  # vuelta intermedia a Algete
 

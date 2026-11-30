@@ -72,7 +72,8 @@ def clasificar(tags) -> tuple[str, float] | None:
         return None
     if tags.get("amenity") == "fast_food" or tags.get("brand") or tags.get("brand:wikidata"):
         return None
-    if any(k.startswith("disused:") for k in tags):
+    claves = [t.k if hasattr(t, "k") else t for t in tags]  # TagList de osmium o dict
+    if any(k.startswith("disused:") for k in claves):
         return None
     amenity, shop, tourism = tags.get("amenity"), tags.get("shop"), tags.get("tourism")
     if amenity == "restaurant":

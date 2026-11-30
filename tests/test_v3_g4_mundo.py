@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import func, select
 
@@ -72,12 +72,14 @@ def test_calendario_entre_28_y_37_cajas_esperadas(mundo):
 def test_cada_dia_y_ruta_entre_30_y_35_cajas(mundo):
     ruta = {cd.cliente_codigo: cd.ruta_codigo for cd in mundo.scalars(select(ClienteDia))}
     total: dict[tuple, int] = defaultdict(int)
-    for p in mundo.scalars(select(Pedido)):
+    for p in mundo.scalars(select(Pedido).where(Pedido.estado == "ENTREGADO")):
         total[(p.fecha_entrega, ruta[p.cliente_codigo])] += p.total_cajas
-    assert len(total) == 2 * 2 * 5 + 2 * 2  # 2 semanas × 5 días × 2 rutas + cartera de 2 días × 2 rutas
+    assert len(total) == 2 * 2 * 5  # 2 semanas × 5 días × 2 rutas
     assert all(30 <= v <= 35 for v in total.values()), {k: v for k, v in total.items() if not 30 <= v <= 35}
-    # Cartera abierta para el 01/12 y el 02/12
-    assert mundo.scalar(select(func.count()).select_from(Pedido).where(Pedido.estado == "CONFIRMADO", Pedido.fecha_entrega == date(2026, 12, 1))) > 10
+    # Cartera de mañana: solo los pedidos recibidos antes de las 16:00 de hoy (el resto, a la lista «Llamar»)
+    manana = mundo.scalars(select(Pedido).where(Pedido.estado == "CONFIRMADO", Pedido.fecha_entrega == date(2026, 12, 1))).all()
+    assert 5 < len(manana) and all(p.creado_en <= datetime(2026, 11, 30, 16, 0) for p in manana)
+    assert mundo.scalar(select(func.count()).select_from(Pedido).where(Pedido.fecha_entrega == date(2026, 12, 2))) == 0
     assert mundo.scalar(select(func.count()).select_from(Pedido).where(Pedido.urgente.is_(True))) >= 1
 
 

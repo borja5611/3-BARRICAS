@@ -56,6 +56,7 @@ SEMILLA = 20261130
 FIN_HISTORIAL = date(2026, 11, 27)
 SEMANAS = 26
 CARTERA_FECHAS = [date(2026, 12, 1), date(2026, 12, 2)]
+HORA_DEMO = time(16, 0)  # la demo se hace a media tarde, antes de la hora de corte
 ALGETE = (40.5970, -3.4970)  # almacén (zona ALG de la v2)
 
 # Tabla 14.1 (literal): código de zona, nombre, centro, radio, clientes, ruta (14.2), urbana, ZBE
@@ -558,12 +559,15 @@ def _plan_historico(session, g, router: Router, dia, ruta, veh, peds, clientes, 
     return n
 
 
-def _guardar_pedidos(session: Session, peds: list[_Ped], estado: str, numero: int, clientes, precios, rng) -> int:
+def _guardar_pedidos(session: Session, peds: list[_Ped], estado: str, numero: int, clientes, precios, rng, hasta: datetime | None = None) -> int:
+    """Guarda los pedidos; con `hasta`, solo los ya recibidos a esa hora (el resto aún no ha llegado)."""
     for p in peds:
-        numero += 1
         dia_previo = p.dia - timedelta(days=1 if p.dia.weekday() else 3)
-        minuto = int(rng.integers(10 * 60, 17 * 60 + 59)) if not p.urgente else int(rng.integers(7 * 60, 9 * 60))
+        minuto = int(rng.integers(8 * 60, 18 * 60)) if not p.urgente else int(rng.integers(7 * 60, 9 * 60))
         creado = datetime.combine(p.dia if p.urgente else dia_previo, time(minuto // 60, minuto % 60))
+        if hasta is not None and creado > hasta:
+            continue
+        numero += 1
         c = clientes[p.cliente]
         canal = history.CANALES[int(rng.choice(3, p=history.CANALES_P))]
         ped = Pedido(
@@ -612,16 +616,17 @@ def generar(session: Session, g=None, semanas: int = SEMANAS, semilla: int = SEM
     precios = {(a.codigo, t): (a, d) for a in articulos for t, d in descuentos.items()}
     dias = dias_historial(semanas)
     hist = _generar_historia(session, g, ruta_de, calendario, dias, rng, articulos_por_bodega, precios, progreso)
-    # Cartera abierta para el 01/12 y el 02/12
+    # Cartera abierta: pedidos para el 01/12 y el 02/12 ya recibidos a la hora de la demo (16:00 de «hoy»).
+    # Los que se reciben más tarde aún no están: son los de la lista «Llamar antes de las 18:00».
     numero = hist["pedidos"]
-    cartera = 0
+    ahora_demo = datetime.combine(config.today(), HORA_DEMO)
     for f in CARTERA_FECHAS:
         for ruta, *_ in RUTAS:
             peds = pedidos_del_dia(f, ruta, calendario, ruta_de, rng)
             for p in peds:
                 p.lineas = history._generar_lineas(rng, clientes[p.cliente], f, p.cajas, articulos_por_bodega)
-            numero = _guardar_pedidos(session, peds, "CONFIRMADO", numero, clientes, precios, rng)
-            cartera += len(peds)
+            numero = _guardar_pedidos(session, peds, "CONFIRMADO", numero, clientes, precios, rng, hasta=ahora_demo)
+    cartera = numero - hist["pedidos"]
     # Versión de motor inicial (campeona): perfil activo, calendario v1, modelo de servicio de la v2
     perfil = perfiles.perfil_activo()
     session.add(VersionMotor(
