@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+{% block title %}Incidencia{% endblock %}
+{% block content %}
+<h1>Avisar de una incidencia</h1>
+{% if not pedidos %}
+<p>No tienes pedidos entregados recientemente.</p>
+{% else %}
+<form method="post" action="/portal/incidencia" enctype="multipart/form-data" class="card">
+  <label for="numero">Pedido entregado</label>
+  <select id="numero" name="numero" required>
+    {% for p in pedidos %}<option value="{{ p.numero }}" {{ 'selected' if sel == p.numero else '' }}>{{ p.numero }} · {{ p.fecha_entrega|fecha }} · {{ p.total_cajas }} cajas</option>{% endfor %}
+  </select>
+  <label for="tipo">Qué ha pasado</label>
+  <select id="tipo" name="tipo" required>{% for v, t in tipos %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select>
+  <label for="nota">Nota</label>
+  <textarea id="nota" name="nota" placeholder="Por ejemplo: falta 1 caja de Pittacum Crianza"></textarea>
+  <label for="foto">Foto (opcional)</label>
+  <input id="foto" name="foto" type="file" accept="image/png,image/jpeg,image/webp">
+  <div class="acciones"><button type="submit" class="grande">Enviar incidencia</button></div>
+</form>
+{% endif %}
+{% endblock %}

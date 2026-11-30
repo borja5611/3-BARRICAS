@@ -1,0 +1,34 @@
+{% extends "portal/base.html" %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<h1>Hola, {{ cliente.nombre }}</h1>
+<div class="card">
+  <p>Tu próximo reparto: <strong>{{ proximo|fecha_larga }}</strong>.<br>
+  <span class="muted">Los pedidos enviados antes de las {{ corte }} entran en el siguiente día de reparto de tu zona.</span></p>
+  {% if ultimo %}
+  <form method="post" action="/portal/repetir">
+    <button type="submit" class="grande" style="width:100%">Repetir mi último pedido</button>
+  </form>
+  <p class="muted" style="margin-top:.4rem">Último pedido {{ ultimo.numero }}: {% for l in ultimo.lineas %}{{ l.bultos }} × {{ l.articulo.denominacion }}{{ ', ' if not loop.last else '' }}{% endfor %}</p>
+  {% endif %}
+  <div class="acciones">
+    <a class="btn sec" href="/portal/catalogo">Ver catálogo con mis precios</a>
+    {% if carrito and carrito.lineas %}<a class="btn gris" href="/portal/carrito">Carrito ({{ carrito.total_cajas }} cajas)</a>{% endif %}
+  </div>
+</div>
+
+{% for p, par in franjas %}
+<div class="aviso info">Pedido {{ p.numero }}: llegamos el {{ p.fecha_entrega|fecha_larga }} entre las {{ par.franja_aviso_inicio }} y las {{ par.franja_aviso_fin }}.</div>
+{% endfor %}
+
+<h2>Mis últimos pedidos</h2>
+{% for p in pedidos %}
+<a class="parada" href="/portal/pedidos/{{ p.numero }}" style="display:block;text-decoration:none;color:inherit">
+  <div class="cab"><strong>{{ p.numero }}</strong><span class="badge {{ p.estado|badge }}">{{ p.estado|estado }}</span></div>
+  <div class="muted">{{ p.total_cajas }} cajas · entrega {{ p.fecha_entrega|fecha }}</div>
+</a>
+{% else %}
+<p class="muted">Aún no tienes pedidos.</p>
+{% endfor %}
+<p><a href="/portal/incidencia">Avisar de una incidencia en una entrega</a></p>
+{% endblock %}

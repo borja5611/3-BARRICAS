@@ -1,0 +1,9 @@
+{% extends "portal/base.html" %}
+{% block title %}Incidencia registrada{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Incidencia registrada</h1>
+  <p>Revisaremos tu incidencia y te propondremos un abono.</p>
+  <a class="btn" href="/portal/pedidos/{{ p.numero }}">Volver al pedido</a>
+</div>
+{% endblock %}

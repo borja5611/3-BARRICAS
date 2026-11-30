@@ -1,0 +1,28 @@
+{% extends "portal/base.html" %}
+{% block title %}Pedido {{ p.numero }}{% endblock %}
+{% block content %}
+<p><a href="/portal">← Inicio</a></p>
+{% if enviado %}<div class="aviso ok">Pedido enviado. {% if p.estado == 'CONFIRMADO' %}Te lo llevamos el {{ p.fecha_entrega|fecha_larga }}.{% else %}Administración lo revisará en breve.{% endif %}</div>{% endif %}
+<h1>Pedido {{ p.numero }}</h1>
+<p><span class="badge {{ p.estado|badge }}">{% if p.estado == 'PLANIFICADO' %}En reparto el {{ p.fecha_entrega|fecha }}{% else %}{{ p.estado|estado }}{% endif %}</span></p>
+<div class="card">
+  <ul class="timeline">{% for t in timeline %}<li class="{{ t.clase }}">{{ t.texto }}</li>{% endfor %}</ul>
+  {% if parada and parada.franja_aviso_inicio %}
+  <div class="aviso info">Franja comunicada: entre las {{ parada.franja_aviso_inicio }} y las {{ parada.franja_aviso_fin }}.</div>
+  {% endif %}
+</div>
+<div class="card">
+  <h2>Líneas</h2>
+  {% for l in p.lineas %}<p>{{ l.bultos }} × {{ l.articulo.denominacion }} <span class="muted">· {{ l.importe|eur }}</span></p>{% endfor %}
+  <p><strong>{{ p.total_cajas }} cajas · {{ p.importe_base|eur }}</strong> <span class="muted">(importe base sin IVA)</span></p>
+  <p>Entrega: {{ p.fecha_entrega|fecha_larga if p.fecha_entrega else '—' }}</p>
+</div>
+{% if entrega %}
+<div class="card">
+  <h2>Entrega</h2>
+  <p>Entregado a {{ entrega.receptor_nombre }} el {{ entrega.registrada_en|fecha_hora }} · {{ entrega.cajas_entregadas }} cajas{% if entrega.incidencia != 'ninguna' %} · incidencia: {{ entrega.incidencia }}{% endif %}</p>
+  <a class="btn" href="/portal/pedidos/{{ p.numero }}/albaran.pdf">Descargar albarán digital (PDF)</a>
+  <p><a href="/portal/incidencia?numero={{ p.numero }}">¿Algo no está bien? Avísanos</a></p>
+</div>
+{% endif %}
+{% endblock %}

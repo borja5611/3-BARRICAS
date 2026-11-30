@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}
+{% block title %}Mis datos{% endblock %}
+{% block content %}
+<h1>Mis datos</h1>
+<div class="card">
+  <p><strong>{{ cliente.nombre }}</strong> ({{ cliente.codigo }})</p>
+  <p>Zona: {{ zona.nombre }} · días de reparto: {{ dias }}</p>
+  <p>Horario de recepción: {{ cliente.ventana_inicio }}–{{ cliente.ventana_fin }}</p>
+  <p>Tarifa: {{ tarifa.descripcion }} · forma de pago: {{ forma_pago.descripcion }}</p>
+  <p>WhatsApp: {{ cliente.telefono_whatsapp }} · correo: {{ cliente.email }}</p>
+  <p class="muted">Para cambiar estos datos, llama al 91 628 74 84.</p>
+</div>
+<form method="post" action="/portal/datos" class="card">
+  <label class="check"><input type="checkbox" name="acepta_avisos" value="1" {{ 'checked' if cliente.acepta_avisos else '' }}> <span>Acepto recibir avisos de servicio por WhatsApp</span></label>
+  <p class="muted">Solo avisos de servicio: pedido recibido, franja de entrega, en camino y entregado. Nunca promociones.</p>
+  <button type="submit">Guardar</button>
+</form>
+{% endblock %}

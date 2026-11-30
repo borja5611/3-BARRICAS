@@ -1,0 +1,21 @@
+{% extends "portal/base.html" %}
+{% block title %}Catálogo{% endblock %}
+{% block content %}
+<h1>Catálogo</h1>
+<p class="muted">Precios de tu tarifa «{{ tarifa.descripcion }}» ({{ tarifa.descuento_pct|num(2) }} % de descuento), sin IVA. Cantidades en cajas.</p>
+{% for g in grupos %}
+<h2>{{ g.bodega.nombre }} <small class="muted">{{ g.bodega.origen }}</small></h2>
+{% for it in g.articulos %}
+<div class="parada">
+  <div class="cab"><strong>{{ it.a.denominacion }}</strong><span>{{ it.precio|eur }} / botella</span></div>
+  <div class="muted">{{ it.a.tipo|capitalize }} · caja de {{ it.a.uds_por_bulto }} · {{ it.precio_caja|eur }} la caja</div>
+  <form method="post" action="/portal/carrito/anadir" class="form-row" style="margin-top:.4rem">
+    <input type="hidden" name="codigo" value="{{ it.a.codigo }}">
+    <div><label for="b-{{ it.a.codigo }}" class="sr-only">Cajas de {{ it.a.denominacion }}</label><input id="b-{{ it.a.codigo }}" name="bultos" type="number" min="1" max="999" value="1" inputmode="numeric"></div>
+    <div><button type="submit">Añadir</button></div>
+  </form>
+</div>
+{% endfor %}
+{% endfor %}
+<div class="acciones"><a class="btn grande" href="/portal/carrito">Ir al carrito</a></div>
+{% endblock %}

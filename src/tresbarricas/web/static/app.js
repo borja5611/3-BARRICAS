@@ -12,4 +12,8 @@
     var z = ev.target.closest && ev.target.closest(".zoom");
     if (z) { z.classList.toggle("activo"); }
   });
+  // PWA: el portal y la app del conductor registran el service worker (sin ubicación).
+  if ("serviceWorker" in navigator && /^\/(portal|conductor)/.test(location.pathname)) {
+    try { navigator.serviceWorker.register("/sw.js", { scope: "/" }); } catch (e) { /* sin PWA */ }
+  }
 })();

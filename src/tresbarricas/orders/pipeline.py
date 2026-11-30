@@ -99,6 +99,19 @@ def crear_pedido(
     """
     if not lineas:
         raise HTTPException(422, "El pedido no tiene líneas.")
+    pedido = nuevo_borrador(session, cliente, canal, mensaje=mensaje, urgente=urgente, observaciones=observaciones)
+    fijar_lineas(session, pedido, lineas)
+    return enviar(session, pedido, usuario, fecha_solicitada=fecha_solicitada, confirmar_ahora=confirmar_ahora)
+
+
+def nuevo_borrador(
+    session: Session,
+    cliente: Cliente,
+    canal: str,
+    mensaje: MensajeEntrante | None = None,
+    urgente: bool = False,
+    observaciones: str = "",
+) -> Pedido:
     ahora = config.now()
     pedido = Pedido(
         numero=siguiente_numero(session, ahora),
@@ -111,17 +124,45 @@ def crear_pedido(
         observaciones=observaciones,
     )
     pedido.cliente = cliente
+    session.add(pedido)
+    session.flush()
+    return pedido
+
+
+def fijar_lineas(session: Session, pedido: Pedido, lineas: list[tuple[str, int]]) -> None:
+    """Sustituye las líneas de un pedido no confirmado (agrupa por artículo; bultos ≤ 0 se eliminan)."""
+    if pedido.estado not in {"BORRADOR", "RECIBIDO", "PENDIENTE_CONFIRMACION"}:
+        raise HTTPException(409, "Solo se pueden cambiar las líneas de un pedido sin confirmar.")
     agregadas: dict[str, int] = {}
     for cod, bultos in lineas:
         agregadas[cod] = agregadas.get(cod, 0) + int(bultos)
-    for cod, bultos in agregadas.items():
-        art = session.get(Articulo, cod)
-        if art is None or not art.activo or bultos <= 0:
-            raise HTTPException(422, f"Línea no válida: {cod}")
-        pedido.lineas.append(construir_linea(session, cliente, art, bultos))
-    recalcular_totales(pedido)
-    session.add(pedido)
+    pedido.lineas.clear()
     session.flush()
+    for cod, bultos in agregadas.items():
+        if bultos <= 0:
+            continue
+        art = session.get(Articulo, cod)
+        if art is None or not art.activo:
+            raise HTTPException(422, f"Línea no válida: {cod}")
+        pedido.lineas.append(construir_linea(session, pedido.cliente, art, bultos))
+    recalcular_totales(pedido)
+    session.flush()
+
+
+def enviar(
+    session: Session,
+    pedido: Pedido,
+    usuario: str,
+    fecha_solicitada: date | None = None,
+    confirmar_ahora: bool = False,
+) -> Pedido:
+    """BORRADOR → RECIBIDO → CONFIRMADO o PENDIENTE_CONFIRMACION según reglas y canal."""
+    if not pedido.lineas:
+        raise HTTPException(422, "El pedido no tiene líneas.")
+    cliente = pedido.cliente
+    urgente = pedido.urgente
+    canal = pedido.canal
+    pedido.creado_en = config.now()
     transicion(pedido, "RECIBIDO")
     res = evaluar_pedido(session, pedido, fecha_solicitada)
     pedido.fecha_entrega = res.fecha_propuesta or zones.fecha_entrega(

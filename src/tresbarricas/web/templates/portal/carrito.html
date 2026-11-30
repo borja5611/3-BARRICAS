@@ -1,0 +1,31 @@
+{% extends "portal/base.html" %}
+{% block title %}Carrito{% endblock %}
+{% block content %}
+<h1>Carrito</h1>
+{% if not p or not p.lineas %}
+<p>Tu carrito está vacío.</p>
+<div class="acciones"><a class="btn" href="/portal/catalogo">Ver catálogo</a></div>
+{% else %}
+<form method="post" action="/portal/carrito">
+  {% for l in p.lineas %}
+  <div class="parada">
+    <div class="cab"><strong>{{ l.articulo.denominacion }}</strong><span>{{ l.importe|eur }}</span></div>
+    <div class="form-row">
+      <div><label for="b-{{ l.articulo_codigo }}">Cajas</label><input id="b-{{ l.articulo_codigo }}" name="b:{{ l.articulo_codigo }}" type="number" min="0" max="999" value="{{ l.bultos }}" inputmode="numeric"></div>
+      <div class="muted">{{ l.unidades }} botellas · {{ l.precio_unidad|eur }} / botella</div>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="card">
+    <p>Total: <strong>{{ p.total_cajas }} cajas</strong> · importe base <strong>{{ p.importe_base|eur }}</strong> <span class="muted">(sin IVA)</span></p>
+    {% if p.total_cajas < minimo %}<div class="aviso">Tu pedido está por debajo del mínimo de {{ minimo }} cajas: lo revisará administración antes de confirmarlo.</div>{% endif %}
+    <p>Se entregará el {{ fecha|fecha_larga }} (pedido antes de las {{ corte }})</p>
+    <div class="acciones">
+      <button type="submit" name="accion" value="actualizar" class="sec">Actualizar cantidades</button>
+      <button type="submit" name="accion" value="enviar" class="grande">Enviar pedido</button>
+    </div>
+    <p class="muted">Pon 0 cajas para quitar una línea.</p>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
