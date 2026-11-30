@@ -1,0 +1,20 @@
+{% extends "interno/base.html" %}
+{% block title %}Indicadores{% endblock %}
+{% block content %}
+<h1>Indicadores</h1>
+<p class="aviso info">{{ texto }}.</p>
+<p class="muted">{{ total }} indicadores. Etiquetas: «desde el inicio» (medible ya con el prototipo), «tras implantación» (requiere uso real) y «estimación con supuestos» (parámetros editables en Datos maestros).</p>
+{% for bloque, items in bloques.items() %}
+<h2>{{ bloque }}</h2>
+<div class="grid">
+  {% for i in items %}
+  <div class="card">
+    <div class="kpi-label">{{ i.nombre }}</div>
+    <div class="kpi" style="font-size:1.4rem">{{ i.valor }}</div>
+    <p class="muted" style="margin:.3rem 0">{{ i.detalle }}</p>
+    <span class="badge {{ 'verde' if i.etiqueta == 'desde el inicio' else ('azul' if i.etiqueta == 'tras implantación' else 'ambar') }}">{{ i.etiqueta }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

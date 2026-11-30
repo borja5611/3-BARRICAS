@@ -1,0 +1,26 @@
+{% extends "interno/base.html" %}
+{% block title %}Asistente{% endblock %}
+{% block content %}
+<h1>Pregunta a tus datos</h1>
+<p class="muted">Solo lectura: el asistente consulta herramientas tipadas (sin SQL libre), cita sus fuentes y no toma decisiones ni valora a personas. Cada consulta queda registrada.</p>
+<div class="acciones">
+  {% for s in sugeridas %}
+  <form method="post" action="/asistente" class="inline-form"><input type="hidden" name="pregunta" value="{{ s }}"><button type="submit" class="gris">{{ s }}</button></form>
+  {% endfor %}
+</div>
+<div class="chat card">
+  {% for c in historial %}
+    <div class="burbuja" style="align-self:flex-end;background:var(--vino-suave)"><strong>{{ c.pregunta }}</strong><div class="meta">{{ c.fecha|fecha_hora }} · {{ c.proveedor }}</div></div>
+    {% set partes = c.respuesta.split('Datos usados:') %}
+    <div class="burbuja asistente-respuesta" style="align-self:flex-start;background:#fff;border:1px solid var(--borde);max-width:100%">{{ partes[0].strip() }}
+      {% if partes|length > 1 %}<details style="margin-top:.5rem"><summary>Datos usados</summary>{{ partes[1].strip() }}</details>{% endif %}
+    </div>
+  {% else %}
+    <p class="muted">Haz una pregunta o pulsa una de las sugeridas.</p>
+  {% endfor %}
+</div>
+<form method="post" action="/asistente" class="card form-row" style="grid-template-columns:1fr auto">
+  <div><label for="pregunta">Tu pregunta</label><input id="pregunta" name="pregunta" required maxlength="1000" placeholder="Por ejemplo: ¿Qué pedidos tengo pendientes?"></div>
+  <div><button type="submit">Preguntar</button></div>
+</form>
+{% endblock %}
