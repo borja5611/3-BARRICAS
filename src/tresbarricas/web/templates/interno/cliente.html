@@ -1,7 +1,7 @@
 {% extends "interno/base.html" %}
 {% block title %}{{ c.codigo }} · Cliente 360{% endblock %}
 {% block content %}
-<p><a href="/clientes">← Cliente 360</a></p>
+<p><a href="/clientes-360">← Cliente 360</a></p>
 <h1>{{ c.codigo }} · {{ c.nombre }}</h1>
 <p class="muted">{{ c.tipo|capitalize }} · {{ zona.nombre }} (reparto {{ dias }}) · ventana {{ c.ventana_inicio }}–{{ c.ventana_fin }} · tarifa {{ tarifa.descripcion }} ({{ tarifa.descuento_pct|num(2) }} %) · forma de pago {{ c.forma_pago }} · alta {{ c.alta|fecha }} · avisos {{ 'aceptados' if c.acepta_avisos else 'no aceptados' }}</p>
 

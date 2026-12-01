@@ -25,6 +25,16 @@ env.globals["FOOTER_INTERNO"] = utils.FOOTER_INTERNO
 env.globals["ROL_NOMBRE"] = auth.ROL_NOMBRE
 
 
+def csrf_token(request: Request) -> str:
+    """Token CSRF firmado por sesión (4.3). Vacío si no hay sesión de equipo."""
+    try:
+        from .. import seguridad_web
+
+        return seguridad_web.token_csrf(request)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def json_para_script(valor) -> str:
     """JSON seguro dentro de <script type="application/json"> (escapa «</»)."""
     import json
@@ -92,6 +102,11 @@ env.filters["estado"] = estado_texto
 def render(request: Request, name: str, status_code: int = 200, **context: Any):
     user = getattr(request.state, "user", None)
     nav = auth.nav_for(user.rol) if user is not None else []
+    panel_ctx: dict = {}
+    if user is not None and user.rol in auth.OFICINA and name.startswith("interno/"):
+        from . import panel
+
+        panel_ctx = panel.contexto(user, request.url.path)
     path = request.url.path
     matches = [href for _, href in nav if path == href or path.startswith(href + "/")]
     base = {
@@ -101,6 +116,8 @@ def render(request: Request, name: str, status_code: int = 200, **context: Any):
         "nav_activo": max(matches, key=len) if matches else None,
         "path": request.url.path,
         "hoy": config.today(),
+        "csrf_token": csrf_token(request),
+        **panel_ctx,
     }
     base.update(context)
     return templates.TemplateResponse(request, name, base, status_code=status_code)

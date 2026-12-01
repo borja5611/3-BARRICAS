@@ -15,7 +15,7 @@
   <tbody>
   {% for t in tareas %}
     <tr>
-      <td>{% if t.cliente_codigo %}<a href="/clientes/{{ t.cliente_codigo }}">{{ t.cliente_codigo }} · {{ nombres.get(t.cliente_codigo, '') }}</a>{% else %}<a href="/altas">Solicitud web</a>{% endif %}</td>
+      <td>{% if t.cliente_codigo %}<a href="/clientes-360/{{ t.cliente_codigo }}">{{ t.cliente_codigo }} · {{ nombres.get(t.cliente_codigo, '') }}</a>{% else %}<a href="/altas">Solicitud web</a>{% endif %}</td>
       <td>{{ t.tipo }}</td>
       <td>{{ t.motivo }}{% if t.nota %}<br><small class="muted">Nota: {{ t.nota }}</small>{% endif %}</td>
       <td>{{ t.creada_en|fecha }}</td>

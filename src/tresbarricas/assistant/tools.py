@@ -99,13 +99,13 @@ def clientes_en_riesgo(session: Session) -> dict:
     nombres = {c.codigo: c.nombre for c in session.scalars(select(Cliente))}
     for x in out:
         x["nombre"] = nombres.get(x["cliente"], "")
-    return {"clientes": out, "pantalla": "/clientes?solo=senales"}
+    return {"clientes": out, "pantalla": "/clientes-360?solo=senales"}
 
 
 def resumen_cliente(session: Session, codigo_cliente: str) -> dict:
     c = session.get(Cliente, (codigo_cliente or "").upper())
     if c is None:
-        return {"error": f"No existe el cliente {codigo_cliente}", "pantalla": "/clientes"}
+        return {"error": f"No existe el cliente {codigo_cliente}", "pantalla": "/clientes-360"}
     hoy = config.today()
     peds = c360.pedidos_cliente(session, c.codigo, hoy)
     ult = sum(p.cajas for p in peds if p.fecha >= hoy - timedelta(days=56))
@@ -125,7 +125,7 @@ def resumen_cliente(session: Session, codigo_cliente: str) -> dict:
         "bodegas": [{"bodega": nb.get(b, b), "cuota": round(v, 3)} for b, v in c360.reparto_bodegas(peds, hoy)[:6]],
         "senales": [s.texto for s in c360.senales(c, peds, hoy, nb)],
         "incidencias_cliente": len(incid),
-        "pantalla": f"/clientes/{c.codigo}",
+        "pantalla": f"/clientes-360/{c.codigo}",
     }
 
 

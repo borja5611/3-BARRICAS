@@ -17,7 +17,7 @@ USUARIO_POR_ROL = {
 }
 EXTRA = {
     "/pedidos/P26-000001": ["gerencia", "administracion", "almacen"],
-    "/clientes/C004": ["gerencia", "comercial"],
+    "/clientes-360/C004": ["gerencia", "comercial"],
     "/maestros?seccion=parametros": ["gerencia", "almacen", "administracion"],
     "/actividad.csv": ["gerencia"],
 }

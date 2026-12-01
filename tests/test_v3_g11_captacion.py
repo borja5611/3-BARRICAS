@@ -107,7 +107,8 @@ def test_rutas_antiguas_redirigen(login):
     # El código de la v2 se conserva en /v2/rutas/… y sale de la navegación
     assert c.get("/v2/rutas/plan").status_code == 200
     nav = c.get("/inicio").text
-    assert 'href="/rutas/manana"' in nav and 'href="/v2/rutas/plan"' not in nav and 'href="/rutas/plan"' not in nav
+    # v4: el planificador sustituye a «Organizar el día» en el menú
+    assert 'href="/rutas/planificar"' in nav and 'href="/v2/rutas/plan"' not in nav and 'href="/rutas/plan"' not in nav
 
 
 def test_documentacion_v3():

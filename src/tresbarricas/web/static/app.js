@@ -3,6 +3,7 @@
   "use strict";
   // Confirmación antes de acciones marcadas con data-confirm.
   document.addEventListener("submit", function (ev) {
+    if (window.tbConfirmar) { return; } // el panel v4 usa su propio diálogo (ui.js)
     var form = ev.target;
     var msg = form.getAttribute && form.getAttribute("data-confirm");
     if (msg && !window.confirm(msg)) { ev.preventDefault(); }

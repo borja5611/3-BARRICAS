@@ -1,0 +1,18 @@
+{% extends "interno/base.html" %}
+{% from "interno/_iconos.html" import icono %}
+{% block title %}Sin acceso{% endblock %}
+{% block titulo_barra %}Sin acceso{% endblock %}
+{% block content %}
+<section class="sin-permiso" aria-labelledby="sp-titulo">
+  <div class="sp-candado">{{ icono('candado', 'ico-grande') }}</div>
+  <h1 id="sp-titulo">No tienes acceso a esta sección</h1>
+  <p>Has intentado abrir <strong>{{ nombre_seccion }}</strong>.</p>
+  <p>Esta sección es para: {{ roles_texto }}.</p>
+  <p>Has entrado como <strong>{{ user.usuario }}</strong> ({{ ROL_NOMBRE.get(user.rol, user.rol) }}).</p>
+  <p>Si necesitas acceso, pídeselo a gerencia o entra con un usuario que lo tenga.</p>
+  <div class="acciones centradas">
+    <a class="btn" href="{{ inicio_url }}">Volver al centro de mando</a>
+    <form method="post" action="/logout" class="inline-form"><input type="hidden" name="cambiar" value="1"><button type="submit" class="gris">Cambiar de usuario</button></form>
+  </div>
+</section>
+{% endblock %}

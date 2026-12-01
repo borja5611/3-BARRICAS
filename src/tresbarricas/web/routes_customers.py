@@ -1,4 +1,8 @@
-"""Cliente 360 (/clientes, roles gerencia y comercial)."""
+"""Cliente 360 (/clientes-360, roles gerencia y comercial).
+
+v4 (3.6): `/clientes` pasa a ser la entrada del área de clientes; el listado del equipo vive en
+`/clientes-360` y `/clientes-360/{codigo}`. Las direcciones antiguas con sesión de equipo redirigen (301).
+"""
 
 from __future__ import annotations
 
@@ -18,11 +22,12 @@ from ..models import Cliente, Entrega, IncidenciaPedido, Notificacion, Parada, P
 from .templating import render
 
 router = APIRouter()
-requiere = auth.require_route("/clientes")
+requiere = auth.require_route("/clientes-360")
+requiere_tareas = auth.require_route("/clientes/tareas")
 PRIORIDAD = {"alta": 0, "media": 1, "baja": 2}
 
 
-@router.get("/clientes")
+@router.get("/clientes-360")
 def lista(request: Request, solo: str = "", user: Usuario = Depends(requiere), session: Session = Depends(get_session)):
     senales = c360.senales_todos(session)
     probs = c360.probabilidades(session)
@@ -39,7 +44,7 @@ def lista(request: Request, solo: str = "", user: Usuario = Depends(requiere), s
 
 
 @router.get("/clientes/tareas")
-def tareas(request: Request, estado: str = "abierta", user: Usuario = Depends(requiere), session: Session = Depends(get_session)):
+def tareas(request: Request, estado: str = "abierta", user: Usuario = Depends(requiere_tareas), session: Session = Depends(get_session)):
     nuevas = c360.generar_tareas(session, user.usuario)
     session.commit()
     q = select(TareaComercial).order_by(TareaComercial.id)
@@ -59,7 +64,7 @@ def tareas(request: Request, estado: str = "abierta", user: Usuario = Depends(re
 
 
 @router.post("/clientes/tareas/{tid}")
-def cerrar_tarea(tid: int, estado: str = Form("hecha"), nota: str = Form(""), user: Usuario = Depends(requiere), session: Session = Depends(get_session)):
+def cerrar_tarea(tid: int, estado: str = Form("hecha"), nota: str = Form(""), user: Usuario = Depends(requiere_tareas), session: Session = Depends(get_session)):
     t = session.get(TareaComercial, tid)
     if t is None:
         raise HTTPException(404)
@@ -72,7 +77,7 @@ def cerrar_tarea(tid: int, estado: str = Form("hecha"), nota: str = Form(""), us
     return RedirectResponse(f"/clientes/tareas?ok=Tarea {estado}", status_code=303)
 
 
-@router.get("/clientes/{codigo}")
+@router.get("/clientes-360/{codigo}")
 def ficha(codigo: str, request: Request, user: Usuario = Depends(requiere), session: Session = Depends(get_session)):
     c = session.get(Cliente, codigo.upper())
     if c is None:
@@ -119,3 +124,30 @@ def ficha(codigo: str, request: Request, user: Usuario = Depends(requiere), sess
         texto_modelo=c360.TEXTO_MODELO,
         total_26=sum(v for _, v in serie),
     )
+
+
+# ---------------------------------------------------------------------------
+# Direcciones antiguas (v4, 3.6)
+# ---------------------------------------------------------------------------
+
+
+def _sesion_equipo(request: Request, session: Session) -> Usuario | None:
+    u = auth.current_user(request, session)
+    return u if u is not None and u.rol in auth.ROLES_INTERNOS else None
+
+
+@router.get("/clientes")
+def clientes_entrada(request: Request, session: Session = Depends(get_session)):
+    if _sesion_equipo(request, session) is not None:
+        q = ("?" + request.url.query) if request.url.query else ""
+        return RedirectResponse("/clientes-360" + q, status_code=301)
+    from .routes_area_clientes import entrada
+
+    return entrada(request, session)
+
+
+@router.get("/clientes/{codigo}")
+def ficha_antigua(codigo: str, request: Request, session: Session = Depends(get_session)):
+    if _sesion_equipo(request, session) is not None:
+        return RedirectResponse(f"/clientes-360/{codigo}", status_code=301)
+    raise HTTPException(404)

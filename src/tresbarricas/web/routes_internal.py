@@ -94,7 +94,7 @@ def inicio(request: Request, user: Usuario = Depends(auth.require_route("/inicio
             "titulo": "Clientes en riesgo",
             "valor": sum(1 for ss in senales.values() if any(s.tipo == "riesgo" for s in ss)),
             "detalle": f"{sum(1 for ss in senales.values() if ss)} clientes con alguna señal",
-            "href": "/clientes?solo=senales",
+            "href": "/clientes-360?solo=senales",
         },
         {
             "titulo": "Altas nuevas",

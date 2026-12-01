@@ -1,0 +1,35 @@
+{% extends "interno/base.html" %}
+{% block content %}
+<div class="cabecera-pagina">
+  <div><h1>Copias de seguridad</h1><p>Copias de la base y del motor en <code>{{ dir_copias }}</code>. Nunca se borran solas.</p></div>
+  <form method="post" action="/ajustes/copias" class="acciones"><button type="submit">Hacer copia ahora</button></form>
+</div>
+<div class="bloque">
+  <h2>Copias guardadas</h2>
+  {% if copias %}
+  <div class="tabla-scroll">
+  <table class="ordenable tarjetas">
+    <thead><tr><th data-orden="texto">Fichero</th><th data-orden="texto">Tipo</th><th data-orden="texto">Fecha</th><th data-orden="num" class="num">Tamaño</th></tr></thead>
+    <tbody>
+      {% for c in copias %}
+      <tr><td data-label="Fichero"><code>{{ c.ruta.name }}</code></td><td data-label="Tipo">{{ 'Base de datos' if c.tipo == 'base' else 'Motor (puntos de control y registro)' }}</td>
+        <td data-label="Fecha" data-valor="{{ c.fecha.isoformat() }}">{{ c.fecha.strftime('%d/%m/%Y %H:%M') }}</td><td data-label="Tamaño" class="num" data-valor="{{ c.tamano }}">{{ tamano(c.tamano) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="vacio"><strong>Todavía no hay copias.</strong>Se crean solas antes de recrear una base y con «Hacer copia ahora».</div>
+  {% endif %}
+</div>
+<div class="bloque">
+  <h2>Restaurar una copia (a mano, no desde la web)</h2>
+  <ol>
+    <li>Para el servidor (Ctrl+C en su ventana) y comprueba que no hay ningún entrenamiento en marcha.</li>
+    <li>Haz una copia de la base actual: <code>python tasks.py copia-seguridad</code>.</li>
+    <li>Copia el fichero elegido de <code>{{ dir_copias }}</code> encima de <code>{{ base }}</code>.</li>
+    <li>Si la copia es del motor, copia su carpeta <code>checkpoints</code> y su <code>entrenamiento.jsonl</code> a <code>data/motor/</code>.</li>
+    <li>Vuelve a arrancar con <code>python tasks.py servir</code>.</li>
+  </ol>
+</div>
+{% endblock %}

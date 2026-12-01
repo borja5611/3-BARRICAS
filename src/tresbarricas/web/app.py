@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import audit, auth, db, utils
-from . import routes_auth, routes_customers, routes_insights, routes_documents, routes_driver, routes_notify, routes_inbox, routes_internal, routes_orders, routes_portal, routes_public, routes_routes, routes_v3_captacion, routes_v3_llamadas, routes_v3_motor, routes_v3_organizar, routes_v3_redireccion, routes_v3_rutas
+from . import routes_auth, routes_customers, routes_insights, routes_documents, routes_driver, routes_notify, routes_inbox, routes_internal, routes_orders, routes_portal, routes_public, routes_routes, routes_v3_captacion, routes_v3_llamadas, routes_v3_motor, routes_v3_organizar, routes_v3_redireccion, routes_v3_rutas, routes_panel
 from .templating import STATIC_DIR, render
 
 log = logging.getLogger("tresbarricas")
@@ -26,6 +26,7 @@ def salud() -> dict:
 
 
 app.include_router(routes_auth.router)
+app.include_router(routes_panel.router)
 app.include_router(routes_internal.router)
 app.include_router(routes_public.router)
 app.include_router(routes_documents.router)
@@ -78,6 +79,26 @@ async def _login_required(request: Request, exc: auth.LoginRequired):
         return JSONResponse({"detail": "Sesión necesaria"}, status_code=401)
     destino = "/portal/login" if exc.portal else f"/login?next={request.url.path}"
     return RedirectResponse(destino, status_code=303)
+
+
+@app.exception_handler(auth.SinPermiso)
+async def _sin_permiso(request: Request, exc: auth.SinPermiso):
+    """Pantalla de permisos (v4, 3.3): 403 dentro del armazón, o JSON para /api y Accept: application/json."""
+    from . import permisos
+
+    sec = permisos.seccion_de(exc.path)
+    nombre = sec.nombre if sec else exc.path
+    if request.url.path.startswith("/api/") or _wants_json(request):
+        return JSONResponse({"error": "sin_permiso", "seccion": nombre, "roles": exc.roles, "tu_rol": exc.user.rol}, status_code=403)
+    request.state.user = exc.user
+    return render(
+        request,
+        "interno/sin_permiso.html",
+        status_code=403,
+        nombre_seccion=nombre,
+        roles_texto=permisos.roles_texto(exc.roles),
+        inicio_url=auth.home_for(exc.user.rol),
+    )
 
 
 @app.exception_handler(StarletteHTTPException)

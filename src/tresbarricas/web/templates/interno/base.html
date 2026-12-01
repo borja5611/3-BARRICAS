@@ -1,40 +1,128 @@
-<!doctype html>
+{% from "interno/_iconos.html" import icono %}<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}3-BARRICAS{% endblock %} · 3-BARRICAS Gestión</title>
-  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ seccion.nombre if seccion else '3-BARRICAS' }}{% endblock %} · 3-BARRICAS Gestión</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  {% if csrf_token %}<meta name="csrf-token" content="{{ csrf_token }}">{% endif %}
+  <link rel="icon" href="/static/icono.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/ui.css">
   {% block head %}{% endblock %}
 </head>
-<body>
-<div class="layout">
-  <aside class="sidebar">
-    <div class="marca">3-BARRICAS</div>
-    <div class="sub">Gestión</div>
-    <nav aria-label="Navegación interna">
-      {% for label, href in nav %}
-        <a href="{{ href }}" class="{{ 'activo' if href == nav_activo else '' }}">{{ label }}</a>
+<body class="con-panel">
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<div class="panel" id="panel">
+  {% if menu is defined %}
+  <aside class="lateral" id="lateral" aria-label="Menú del panel">
+    <div class="lateral-cab">
+      <a href="/inicio" class="logo-panel" aria-label="3-BARRICAS, ir al centro de mando">
+        <span class="logo-marca">3</span><span class="logo-texto">3-BARRICAS<small>Gestión</small></span>
+      </a>
+      <button type="button" class="icono-btn solo-md-arriba" id="plegar-lateral" aria-label="Plegar el menú" title="Plegar el menú">{{ icono('plegar') }}</button>
+      <button type="button" class="icono-btn solo-movil" data-cerrar-menu aria-label="Cerrar el menú">{{ icono('cerrar') }}</button>
+    </div>
+    <nav aria-label="Secciones">
+      {% for grupo, items in menu %}
+      <div class="grupo" data-grupo="{{ grupo }}">
+        <button type="button" class="grupo-titulo" aria-expanded="true">{{ grupo }}</button>
+        <ul>
+          {% for s in items %}
+          {% set activo = seccion and (seccion.url == s.url) %}
+          <li><a href="{{ s.url }}" class="{{ 'activo' if activo else '' }}" {% if activo %}aria-current="page"{% endif %} title="{{ s.nombre }}">
+            {{ icono(s.icono) }}<span class="etq">{{ s.nombre }}</span>
+            {% if s.contador and contadores.get(s.contador) %}<span class="contador" aria-label="{{ contadores[s.contador] }} pendientes">{{ contadores[s.contador] }}</span>{% endif %}
+          </a></li>
+          {% endfor %}
+        </ul>
+      </div>
       {% endfor %}
     </nav>
-    {% if user %}
-    <div class="usuario">
-      {{ user.nombre }}<br>{{ ROL_NOMBRE.get(user.rol, user.rol) }}
-      <form method="post" action="/logout" class="inline-form"><button class="gris" type="submit" style="margin-top:.5rem;width:100%">Salir</button></form>
-    </div>
-    {% endif %}
   </aside>
-  <div class="contenido">
-    <main>
-      {% if mensaje_ok %}<div class="aviso ok">{{ mensaje_ok }}</div>{% endif %}
-      {% if mensaje_error %}<div class="aviso error">{{ mensaje_error }}</div>{% endif %}
+  <div class="velo" data-cerrar-menu hidden></div>
+  {% endif %}
+  <div class="zona">
+    {% if menu is defined %}
+    <header class="barra-sup">
+      <button type="button" class="icono-btn solo-movil" id="abrir-menu" aria-label="Abrir el menú" aria-controls="lateral">{{ icono('menu') }}</button>
+      <div class="titulo-barra">
+        <nav aria-label="Migas de pan" class="migas">
+          {% for texto, url in migas %}{% if not loop.first %}<span aria-hidden="true">›</span>{% endif %}{% if url %}<a href="{{ url }}">{{ texto }}</a>{% else %}<span>{{ texto }}</span>{% endif %}{% endfor %}
+        </nav>
+        <div class="titulo-pagina">{% block titulo_barra %}{{ seccion.nombre if seccion else '' }}{% endblock %}</div>
+      </div>
+      <button type="button" class="buscador-btn" id="abrir-buscador" aria-haspopup="dialog" aria-label="Buscar (Ctrl+K)">
+        {{ icono('buscar') }}<span class="etq">Buscar clientes, pedidos, páginas…</span><kbd class="solo-md-arriba">Ctrl K</kbd>
+      </button>
+      <form class="fecha-trabajo solo-md-arriba" method="get" action="{{ path }}" aria-label="Fecha de trabajo">
+        {{ icono('calendario') }}
+        {% set f_actual = request.query_params.get('fecha', '') %}
+        <select name="fecha" data-fecha-trabajo aria-label="Fecha de trabajo">
+          <option value="{{ fecha_hoy.isoformat() }}" {{ 'selected' if f_actual in ('', fecha_hoy.isoformat()) else '' }}>Hoy</option>
+          <option value="{{ fecha_manana.isoformat() }}" {{ 'selected' if f_actual == fecha_manana.isoformat() else '' }}>Mañana</option>
+          {% if f_actual and f_actual not in (fecha_hoy.isoformat(), fecha_manana.isoformat()) %}<option value="{{ f_actual }}" selected>{{ f_actual }}</option>{% endif %}
+          <option value="otra">Otra fecha…</option>
+        </select>
+      </form>
+      <details class="desplegable campana">
+        <summary class="icono-btn" aria-label="Avisos ({{ avisos_panel|length }})">{{ icono('campana') }}{% if avisos_panel %}<span class="contador">{{ avisos_panel|length }}</span>{% endif %}</summary>
+        <div class="desplegable-caja" role="menu">
+          <strong>Avisos</strong>
+          {% for a in avisos_panel %}<a role="menuitem" href="{{ a.url }}" class="aviso-linea {{ a.gravedad }}">{{ a.texto }}</a>{% else %}<p class="muted">No hay avisos pendientes.</p>{% endfor %}
+        </div>
+      </details>
+      {% if user %}
+      <details class="desplegable menu-usuario">
+        <summary class="usuario-btn" aria-label="Menú de usuario"><span class="avatar">{{ user.nombre[:1] }}</span><span class="etq solo-md-arriba">{{ user.nombre }}</span></summary>
+        <div class="desplegable-caja" role="menu">
+          <div class="quien"><strong>{{ user.nombre }}</strong><br><small>{{ user.usuario }} · {{ ROL_NOMBRE.get(user.rol, user.rol) }}</small></div>
+          <a role="menuitem" href="/cuenta/seguridad">{{ icono('escudo') }} Seguridad de la cuenta</a>
+          <form method="post" action="/logout"><button type="submit" class="menu-item">{{ icono('salir') }} Cerrar sesión</button></form>
+        </div>
+      </details>
+      {% endif %}
+    </header>
+    {% endif %}
+    <main id="contenido" class="contenido-panel" tabindex="-1">
+      {% if mensaje_ok %}<div class="aviso ok" role="status">{{ mensaje_ok }}</div>{% endif %}
+      {% if mensaje_error %}<div class="aviso error" role="alert">{{ mensaje_error }}</div>{% endif %}
       {% block content %}{% endblock %}
     </main>
-    <footer class="pie">{{ FOOTER_INTERNO }}</footer>
+    <footer class="pie pie-panel">
+      <span>{{ FOOTER_INTERNO }}</span>
+      {% if version_app is defined %}<span>3-BARRICAS {{ version_app }} · motor {{ version_motor }} · modo {{ modo }}</span>{% endif %}
+      <a href="/aviso-algoritmos">Aviso de sistemas algorítmicos</a>
+    </footer>
   </div>
 </div>
+{% if barra_movil is defined and barra_movil %}
+<nav class="barra-inferior" aria-label="Accesos rápidos">
+  {% for s in barra_movil %}
+  <a href="{{ s.url }}" class="{{ 'activo' if seccion and seccion.url == s.url else '' }}">{{ icono(s.icono) }}<span>{{ nombre_corto.get(s.url, s.nombre) }}</span>{% if s.contador and contadores.get(s.contador) %}<span class="contador">{{ contadores[s.contador] }}</span>{% endif %}</a>
+  {% endfor %}
+  <button type="button" data-abrir-menu>{{ icono('mas') }}<span>Más</span></button>
+</nav>
+{% endif %}
+{% if menu is defined %}
+<dialog class="buscador" id="buscador" aria-label="Buscador">
+  <form method="dialog" class="buscador-form" role="search">
+    {{ icono('buscar') }}
+    <input type="search" id="buscador-q" autocomplete="off" placeholder="Busca clientes, pedidos, páginas o acciones" aria-label="Buscar" aria-controls="buscador-res" aria-autocomplete="list">
+    <button type="button" class="icono-btn" data-cerrar-buscador aria-label="Cerrar">{{ icono('cerrar') }}</button>
+  </form>
+  <div id="buscador-res" class="buscador-res" role="listbox" aria-label="Resultados"><p class="muted">Escribe al menos 2 letras. Flechas para moverte, Enter para abrir, Esc para cerrar.</p></div>
+</dialog>
+{% endif %}
+<dialog class="confirmar" id="dialogo-confirmar">
+  <form method="dialog">
+    <p id="confirmar-texto"></p>
+    <div class="acciones"><button value="no" class="gris">Cancelar</button><button value="si" id="confirmar-si">Confirmar</button></div>
+  </form>
+</dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="/static/app.js" defer></script>
+<script src="/static/ui.js" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

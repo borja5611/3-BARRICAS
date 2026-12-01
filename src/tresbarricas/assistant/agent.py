@@ -28,7 +28,7 @@ _PANTALLA_ACCION = [
     ("albaran", "/documentos", "administración revisa y confirma los albaranes en Albaranes en papel"),
     ("furgoneta", "/motor", "la dirección decide sobre la flota y el calendario a partir de Motor que aprende"),
     ("vehiculo", "/motor", "la dirección decide sobre la flota y el calendario a partir de Motor que aprende"),
-    ("cliente", "/clientes", "el comercial decide en Cliente 360 y en Tareas comerciales"),
+    ("cliente", "/clientes-360", "el comercial decide en Cliente 360 y en Tareas comerciales"),
     ("aviso", "/avisos", "los avisos se gestionan en Avisos a clientes"),
     ("mensaje", "/pedidos/bandeja", "los mensajes se gestionan en la Bandeja de pedidos"),
 ]

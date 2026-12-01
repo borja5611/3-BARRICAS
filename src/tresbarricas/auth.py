@@ -14,51 +14,18 @@ from sqlalchemy.orm import Session
 from . import config
 from .db import get_session
 from .models import Usuario
+from .web import permisos
 
 COOKIE_NAME = "tb_sesion"
 MAX_AGE_INTERNO = 8 * 3600
 MAX_AGE_PORTAL = 30 * 24 * 3600
 
 ROLES_INTERNOS = ["gerencia", "administracion", "almacen", "comercial", "conductor"]
-OFICINA = ["gerencia", "administracion", "almacen", "comercial"]
-TODOS = OFICINA + ["conductor", "cliente"]
+OFICINA = list(permisos.OFICINA)
+TODOS = list(permisos.TODOS)
 
-# Contrato de permisos (sección 14.2). Fuente única para navegación y tests.
-ROUTE_ROLES: dict[str, list[str]] = {
-    "/inicio": OFICINA,
-    "/pedidos": ["gerencia", "administracion", "almacen"],
-    "/pedidos/bandeja": ["administracion"],
-    "/altas": ["administracion", "comercial"],
-    # v2 (desconectadas de la navegación en la v3; las direcciones antiguas redirigen)
-    "/v2/rutas/plan": ["almacen", "gerencia"],
-    "/v2/rutas/escenarios": ["gerencia", "almacen"],
-    "/v2/rutas/modelo": ["almacen"],
-    "/rutas/manana": ["almacen", "gerencia"],
-    "/rutas/mapa": ["gerencia", "almacen"],
-    "/rutas/comparar": ["almacen", "gerencia", "conductor"],
-    "/rutas/pantalla": ["gerencia", "almacen"],
-    "/motor": ["gerencia"],
-    "/captacion": ["gerencia", "comercial"],
-    "/motor/validar": ["gerencia"],
-    "/llamadas": ["administracion", "gerencia"],
-    "/llamadas/subir": ["administracion"],
-    "/llamadas/aviso": ["administracion", "gerencia"],
-    "/llamadas/retencion": ["administracion", "gerencia"],
-    "/documentos": ["administracion", "gerencia"],
-    "/documentos/subir": ["administracion", "gerencia"],
-    "/muestreo": ["administracion", "gerencia"],
-    "/exportacion": ["administracion"],
-    "/avisos": ["administracion", "almacen"],
-    "/clientes": ["gerencia", "comercial"],
-    "/clientes/tareas": ["gerencia", "comercial"],
-    "/indicadores": ["gerencia"],
-    "/asistente": OFICINA,
-    "/maestros": ["gerencia", "almacen", "administracion"],
-    "/actividad": ["gerencia"],
-    "/aviso-algoritmos": TODOS,
-    "/conductor": ["conductor"],
-    "/portal": ["cliente"],
-}
+# Contrato de permisos: se deriva de la tabla única `web/permisos.py` (v4, 3.2).
+ROUTE_ROLES: dict[str, list[str]] = permisos.route_roles()
 
 # Escritura en pantallas compartidas con roles de solo lectura.
 WRITE_ROLES: dict[str, list[str]] = {
@@ -69,41 +36,13 @@ WRITE_ROLES: dict[str, list[str]] = {
     "/llamadas": ["administracion"],
     "/llamadas/retencion": ["administracion"],
     "/rutas/manana": ["almacen"],
+    "/rutas/planificar": ["almacen"],
 }
 
-NAV = [
-    ("Inicio", "/inicio"),
-    ("Pedidos", "/pedidos"),
-    ("Bandeja de pedidos", "/pedidos/bandeja"),
-    ("Llamadas", "/llamadas"),
-    ("Altas de clientes", "/altas"),
-    ("Organizar el día", "/rutas/manana"),
-    ("Mapa de rutas", "/rutas/mapa"),
-    ("Comparar con el conductor", "/rutas/comparar"),
-    ("Motor que aprende", "/motor"),
-    ("Captación", "/captacion"),
-    ("Pantalla de la nave", "/rutas/pantalla"),
-    ("Albaranes en papel", "/documentos"),
-    ("Muestreo", "/muestreo"),
-    ("Exportación", "/exportacion"),
-    ("Avisos a clientes", "/avisos"),
-    ("Cliente 360", "/clientes"),
-    ("Tareas comerciales", "/clientes/tareas"),
-    ("Indicadores", "/indicadores"),
-    ("Asistente", "/asistente"),
-    ("Datos maestros", "/maestros"),
-    ("Registro de actividad", "/actividad"),
-    ("Sistemas algorítmicos", "/aviso-algoritmos"),
-]
+# Navegación plana (compatibilidad v2/v3): las secciones del menú en orden.
+NAV = [(s.nombre, s.url) for s in permisos.PERMISOS if s.grupo]
 
-ROL_NOMBRE = {
-    "gerencia": "Gerencia",
-    "administracion": "Administración",
-    "almacen": "Almacén",
-    "comercial": "Comercial",
-    "conductor": "Conductor",
-    "cliente": "Cliente",
-}
+ROL_NOMBRE = permisos.ROL_NOMBRE
 
 
 def nav_for(rol: str) -> list[tuple[str, str]]:
@@ -179,6 +118,16 @@ class LoginRequired(Exception):
     portal: bool = False
 
 
+class SinPermiso(Exception):
+    """Hay sesión de equipo pero el rol no permite la sección: página 403 dentro del armazón (3.3)."""
+
+    def __init__(self, user: Usuario, roles: list[str] | tuple[str, ...], path: str):
+        super().__init__(path)
+        self.user = user
+        self.roles = list(roles)
+        self.path = path
+
+
 def current_user(request: Request, session: Session = Depends(get_session)) -> Usuario | None:
     username = read_session_cookie(request.cookies.get(COOKIE_NAME))
     if not username:
@@ -195,7 +144,8 @@ def require_roles(*roles: str):
         if user is None:
             raise LoginRequired(portal=request.url.path.startswith("/portal"))
         if user.rol not in allowed:
-            raise HTTPException(status_code=403, detail="No tienes permiso para ver esta pantalla.")
+            request.state.user = user
+            raise SinPermiso(user, [r for r in permisos.TODOS if r in allowed], request.url.path)
         request.state.user = user
         return user
 
@@ -204,6 +154,17 @@ def require_roles(*roles: str):
 
 def require_route(path: str):
     return require_roles(*ROUTE_ROLES[path])
+
+
+def require_seccion(path: str):
+    """Roles de cualquier entrada de la tabla `permisos` (también las que no son páginas, como /api/...)."""
+    sec = permisos.seccion(path)
+    if sec is None:
+        raise KeyError(path)
+    return require_roles(*sec.roles)
+
+
+require_route_api = require_seccion
 
 
 def can_write(user: Usuario, path: str) -> bool:
