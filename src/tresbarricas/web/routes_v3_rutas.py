@@ -109,9 +109,15 @@ def mapa(
         "sintetico": bool(meta.get("sintetico")),
         "atribucion_mapa": meta.get("atribucion") or ATRIBUCION_OSM,
     }
+    from .routes_v4_replay import contexto_replay
+
+    rctx = contexto_replay(session, f.isoformat(), ruta, puede_generar=user.rol == "almacen")
     return render(
         request,
         "interno/rutas_mapa.html",
+        config_replay=rctx["config_replay"],
+        puede_generar=user.rol == "almacen",
+        pestana=request.query_params.get("pestana", "simulacion"),
         datos_json=json_para_script(datos),
         out=out,
         guardado=guardado,
@@ -136,6 +142,12 @@ def pantalla(
     session: Session = Depends(get_session),
 ):
     f = fecha_param(fecha)
+    if request.query_params.get("replay") == "1":
+        # Televisión de la nave: replay en bucle, controles ocultos tras 3 s sin actividad (6.2)
+        from .routes_v4_replay import contexto_replay
+
+        ctx = contexto_replay(session, fecha, ruta, modo="pantalla")
+        return render(request, "interno/replay_completo.html", modo="pantalla", **ctx)
     guardado, out, simulado, error = plan_para_vista(session, f, ruta)
     ok, meta = grafo_disponible()
     nombres = {p.cliente: p.nombre for p in (out.paradas if out else [])}

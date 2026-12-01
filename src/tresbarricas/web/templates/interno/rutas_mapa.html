@@ -1,29 +1,39 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mapa de rutas · {{ ruta }} · {{ fecha|fecha }} · 3-BARRICAS</title>
-  <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="/static/app.css">
-  <link rel="stylesheet" href="/static/rutas.css">
-</head>
-<body class="rutas-mapa">
+{% extends "interno/base.html" %}
+{% block title %}Replay y mapa · {{ ruta }} · {{ fecha|fecha }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/rutas.css">
+<link rel="stylesheet" href="/static/replay.css">
+{% endblock %}
+{% block content %}
+<div class="cabecera-pagina">
+  <div><h1>Replay y mapa · {{ ruta }}</h1><p>{{ fecha|fecha_larga }} · la ruta del plan, por calles y con el tráfico de cada franja.</p></div>
+  <div class="acciones">
+    {% if guardado %}<a class="btn gris" href="/rutas/replay?plan={{ guardado.id }}">Pantalla completa</a>{% endif %}
+    <a class="btn gris" href="/rutas/planificar?fecha={{ fecha.isoformat() }}">Planificador</a>
+    <a class="btn gris" href="/rutas/comparar?fecha={{ fecha.isoformat() }}&ruta={{ ruta }}">Comparar con el conductor</a>
+    <a class="btn gris" href="/rutas/pantalla?fecha={{ fecha.isoformat() }}&ruta={{ ruta }}">Pantalla de la nave</a>
+  </div>
+</div>
+<div class="pestanas" role="tablist" aria-label="Vistas del mapa">
+  <button role="tab" id="tab-sim" aria-controls="panel-sim" aria-selected="{{ 'false' if pestana == 'capas' else 'true' }}">Simulación</button>
+  <button role="tab" id="tab-capas" aria-controls="panel-capas" aria-selected="{{ 'true' if pestana == 'capas' else 'false' }}">Mapa y capas</button>
+</div>
+<section id="panel-sim" role="tabpanel" aria-labelledby="tab-sim" class="{{ 'panel-oculto' if pestana == 'capas' else '' }}">
+  {% set modo = 'panel' %}
+  {% include "interno/_replay.html" %}
+</section>
+<section id="panel-capas" role="tabpanel" aria-labelledby="tab-capas" class="{{ '' if pestana == 'capas' else 'panel-oculto' }}">
+<div class="rutas-mapa rm-incrustado">
 <header class="rm-barra">
-  <a href="/inicio" class="rm-volver">← 3-BARRICAS</a>
   <form method="get" action="/rutas/mapa" class="rm-filtros">
+    <input type="hidden" name="pestana" value="capas">
     <label>Día <input type="date" name="fecha" value="{{ fecha.isoformat() }}"></label>
     <label>Ruta
       <select name="ruta">{% for r in rutas %}<option value="{{ r.codigo }}" {{ 'selected' if r.codigo == ruta else '' }}>{{ r.nombre }} ({{ r.vehiculo_codigo }})</option>{% endfor %}</select>
     </label>
     <button type="submit" class="gris">Ver</button>
   </form>
-  <nav class="rm-enlaces">
-    <a href="/rutas/manana?fecha={{ fecha.isoformat() }}">Organizar el día</a>
-    <a href="/rutas/comparar?fecha={{ fecha.isoformat() }}&ruta={{ ruta }}">Comparar con el conductor</a>
-    <a href="/rutas/pantalla?fecha={{ fecha.isoformat() }}&ruta={{ ruta }}">Pantalla de la nave</a>
-  </nav>
 </header>
 <div class="rm-cuerpo">
   <div id="mapa" class="rm-mapa" role="region" aria-label="Mapa de la ruta"></div>
@@ -32,7 +42,7 @@
     {% if meta.get('sintetico') %}<div class="aviso error">Mapa sintético: no son calles reales. Para el mapa real: <code>python tasks.py datos-mapa</code>.</div>{% endif %}
     {% if not out and not error %}<p>No hay pedidos confirmados de la ruta {{ ruta }} para el {{ fecha|fecha_larga }}.</p>{% endif %}
     {% if out %}
-    <h1>{{ out.vehiculo_nombre }} · {{ ruta }}</h1>
+    <h2>{{ out.vehiculo_nombre }} · {{ ruta }}</h2>
     <p class="muted">{{ fecha|fecha_larga }} · salida de Algete {{ out.salida }} · fin previsto {{ out.kpis.fin }} ·
       {% if simulado %}<span class="badge ambar">{{ 'Simulación sin guardar' if guardado else 'Vista previa sin guardar' }}</span>{% else %}<span class="badge {{ guardado.estado|badge }}">plan {{ guardado.estado }}</span>{% endif %}</p>
     {% for a in out.avisos %}<div class="aviso {{ 'ambar' if 'Algete' in a or 'riesgo' in a else 'info' }}">{{ a }}</div>{% endfor %}
@@ -45,11 +55,12 @@
       <div><span>{{ out.kpis.coste_eur|eur }}</span>coste</div>
     </div>
     <form method="get" action="/rutas/mapa" class="rm-recalcular">
+      <input type="hidden" name="pestana" value="capas">
       <input type="hidden" name="fecha" value="{{ fecha.isoformat() }}"><input type="hidden" name="ruta" value="{{ ruta }}">
       <label>Recalcular con salida a las… <input type="time" name="salida" value="{{ salida }}" step="300"></label>
       <button type="submit" class="sec">Recalcular</button>
     </form>
-    <p class="muted" style="font-size:.85rem">La simulación no cambia el plan. Para guardarlo y aprobarlo: <a href="/rutas/manana?fecha={{ fecha.isoformat() }}">Organizar el día</a>.</p>
+    <p class="muted" style="font-size:.85rem">La simulación no cambia el plan. Para guardarlo y aprobarlo: <a href="/rutas/planificar?fecha={{ fecha.isoformat() }}">Planificador</a>.</p>
     <ol class="rm-tarjetas" id="tarjetas">
       {% for p in out.paradas %}
       <li class="rm-tarjeta" id="tarjeta-{{ p.orden }}" data-orden="{{ p.orden }}">
@@ -66,8 +77,7 @@
     {% if out.aplazados %}<h2>Sin hueco</h2><ul>{% for n in out.aplazados %}<li>{{ n.nombre }}: {{ n.motivo }}</li>{% endfor %}</ul>{% endif %}
     {% if guardado %}
     <div class="rm-ficha">
-      <img src="/rutas/qr.png" alt="Código QR que abre la hoja del conductor en el móvil" width="96" height="96">
-      <div><strong>Hoja en el móvil del conductor</strong><br><a href="/rutas/plan/{{ guardado.id }}.gpx">GPX</a> · <a href="/rutas/plan/{{ guardado.id }}.kml">KML</a></div>
+      <div><strong>Para el conductor</strong><br><a href="/rutas/pantalla?fecha={{ fecha.isoformat() }}&ruta={{ ruta }}">QR del conductor</a> · <a href="/rutas/hoja/{{ guardado.id }}">Hoja impresa</a> · <a href="/rutas/plan/{{ guardado.id }}.gpx">GPX</a> · <a href="/rutas/plan/{{ guardado.id }}.kml">KML</a></div>
     </div>
     {% endif %}
     <p class="muted" style="font-size:.8rem">Motor {{ out.version_motor }} · tráfico {{ out.perfil_trafico }} · {{ out.kpis.pasadas }} pasadas de la matriz por hora · {{ out.grafo }}</p>
@@ -91,8 +101,13 @@
   </fieldset>
   <div class="rm-atribucion">{{ meta.get('atribucion') or atribucion_osm }} · {{ atribucion_osm }} · {{ atribucion_madrid }}</div>
 </footer>
+</div>
+</section>
 <script type="application/json" id="datos-plan">{{ datos_json|safe }}</script>
+{% endblock %}
+{% block scripts %}
 <script src="/static/vendor/leaflet/leaflet.js"></script>
 <script src="/static/rutas_mapa.js"></script>
-</body>
-</html>
+<script src="/static/replay.js"></script>
+<script src="/static/pestanas.js"></script>
+{% endblock %}

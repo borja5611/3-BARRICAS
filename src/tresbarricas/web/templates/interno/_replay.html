@@ -1,0 +1,56 @@
+{# Replay tipo Strava (v4, H4). Variables: config_replay (JSON), modo, fecha, ruta, rutas (opcional) #}
+<div class="rpl rpl-{{ modo|default('panel') }}" data-config="{{ config_replay }}">
+  <div class="rpl-cab">
+    {% if rutas is defined and rutas and modo|default('panel') == 'panel' %}
+    <form class="rpl-selector" method="get" action="/rutas/mapa" aria-label="Elegir fecha y ruta">
+      <label>Fecha <input type="date" name="fecha" value="{{ fecha.isoformat() }}"></label>
+      <label>Ruta <select name="ruta">{% for r in rutas %}<option value="{{ r.codigo }}" {{ 'selected' if r.codigo == ruta else '' }}>{{ r.codigo }}</option>{% endfor %}</select></label>
+      <noscript><button type="submit" class="gris">Ver</button></noscript>
+    </form>
+    {% endif %}
+    <div class="rpl-calidad" aria-live="polite"></div>
+    <div class="rpl-opciones">
+      <label class="check"><input type="checkbox" class="rpl-seguir"> Seguir furgoneta</label>
+      <label class="check"><input type="checkbox" class="rpl-grosor"> Grosor por velocidad</label>
+      <button type="button" class="gris rpl-completa" aria-label="Pantalla completa">⛶ Pantalla completa</button>
+    </div>
+  </div>
+  <div class="rpl-cuerpo">
+    <div class="rpl-mapa-env">
+      <div class="rpl-mapa" role="region" aria-label="Mapa del recorrido"></div>
+      <div class="rpl-estado" hidden></div>
+      <div class="rpl-flotante" hidden role="status"></div>
+      <div class="rpl-aviso-mapa aviso" hidden>Mapa base sin conexión: se muestra la red de calles simplificada.</div>
+      <div class="rpl-leyenda" aria-label="Leyenda de velocidad">
+        <span><i style="background:#d64545"></i>&lt;15</span><span><i style="background:#e8903a"></i>15–30</span><span><i style="background:#e6c229"></i>30–50</span><span><i style="background:#3aa76d"></i>&gt;50 km/h</span>
+      </div>
+    </div>
+    <aside class="rpl-lateral" aria-label="Datos de la simulación">
+      <dl class="rpl-datos">
+        <div><dt>Hora</dt><dd class="rpl-hora">--:--</dd></div>
+        <div><dt>Velocidad</dt><dd class="rpl-velocidad">0 km/h</dd></div>
+        <div><dt>Cajas</dt><dd class="rpl-cajas">–</dd></div>
+        <div><dt>Paradas</dt><dd class="rpl-paradas">–</dd></div>
+        <div class="doble"><dt>Recorrido</dt><dd class="rpl-km">–</dd></div>
+        <div class="ancho"><dt>Siguiente parada</dt><dd class="rpl-siguiente">–</dd></div>
+      </dl>
+      <div class="rpl-fin" hidden><h3>Resumen de la ruta</h3></div>
+      <div class="rpl-resumen metricas"></div>
+      <h3 class="rpl-lista-titulo">Paradas</h3>
+      <ol class="rpl-lista"></ol>
+    </aside>
+  </div>
+  <div class="rpl-grafico">
+    <div class="rpl-grafico-cab"><span class="rpl-grafico-leyenda"></span><button type="button" class="gris rpl-plegar-grafico" aria-label="Mostrar u ocultar el gráfico">Gráfico</button></div>
+    <svg preserveAspectRatio="none" role="img" aria-label="Velocidad y cajas entregadas a lo largo de la ruta"></svg>
+  </div>
+  <div class="rpl-controles" role="toolbar" aria-label="Controles de la simulación">
+    <button type="button" class="rpl-reiniciar gris" aria-label="Reiniciar">↺</button>
+    <button type="button" class="rpl-anterior gris" aria-label="Parada anterior">⏮</button>
+    <button type="button" class="rpl-play" aria-label="Reproducir">▶</button>
+    <button type="button" class="rpl-siguiente-btn gris" aria-label="Parada siguiente">⏭</button>
+    <label class="rpl-vel-et">Velocidad <select class="rpl-vel" aria-label="Velocidad de reproducción"></select></label>
+    <output class="rpl-hora rpl-hora-grande">--:--</output>
+    <div class="rpl-linea"></div>
+  </div>
+</div>

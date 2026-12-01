@@ -117,7 +117,6 @@ _PENDIENTES = {
     "/rutas/vivo": "H7",
     "/almacen/carga": "H8",
     "/ajustes/flota": "H8",
-    "/rutas/replay": "H4",
     "/rutas/cierre": "H6",
 }
 

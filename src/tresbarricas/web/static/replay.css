@@ -1,0 +1,109 @@
+/* 3-BARRICAS · Replay tipo Strava (v4, H4). Móvil primero. */
+.rpl { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); background: var(--superficie); border: 1px solid var(--borde);
+  border-radius: var(--radio); padding: var(--espacio-3); box-shadow: var(--sombra-1); }
+.rpl-cab { display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-4); align-items: center; justify-content: space-between; }
+.rpl-selector { display: flex; gap: var(--espacio-2); align-items: end; margin: 0; flex-wrap: wrap; }
+.rpl-selector label { margin: 0; font-size: .8rem; display: flex; flex-direction: column; }
+.rpl-selector input, .rpl-selector select { width: auto; min-height: 40px; }
+.rpl-opciones { display: flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-3); align-items: center; }
+.rpl-opciones label { margin: 0; min-height: 44px; align-items: center; }
+.rpl-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); }
+.rpl-mapa-env { position: relative; height: 60dvh; min-height: 280px; border-radius: 10px; overflow: hidden; background: #e9e6df; }
+.rpl-mapa { position: absolute; inset: 0; }
+.rpl-estado { position: absolute; inset: 0; z-index: 500; display: grid; place-items: center; padding: var(--espacio-4); background: rgba(250,250,247,.88); }
+.rpl-estado .vacio, .rpl-estado .aviso { max-width: 420px; }
+.rpl-esqueleto { width: min(360px, 90%); text-align: center; color: var(--secundario); display: grid; gap: var(--espacio-2); justify-items: center; }
+.rpl-progreso { width: 100%; height: 6px; background: #eee; border-radius: 3px; overflow: hidden; }
+.rpl-progreso span { display: block; height: 100%; width: 40%; background: var(--vino); animation: rpl-indef 1.2s ease-in-out infinite; }
+@keyframes rpl-indef { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.rpl-flotante { position: absolute; left: 50%; top: var(--espacio-3); transform: translateX(-50%); z-index: 600; background: var(--superficie); border-radius: 10px; box-shadow: var(--sombra-2); padding: var(--espacio-2) var(--espacio-3); max-width: 90%; }
+.rpl-aviso-mapa { position: absolute; left: var(--espacio-2); top: var(--espacio-2); z-index: 550; margin: 0; font-size: .85rem; }
+.rpl-leyenda { position: absolute; right: var(--espacio-2); bottom: var(--espacio-5); z-index: 550; display: flex; gap: var(--espacio-2); background: rgba(255,255,255,.92); border-radius: 8px; padding: 4px 8px; font-size: .75rem; }
+.rpl-leyenda i { display: inline-block; width: 14px; height: 6px; border-radius: 3px; margin-right: 3px; vertical-align: middle; }
+.rpl-furgo { background: none; border: 0; }
+.rpl-furgo-giro { width: 28px; height: 28px; transition: transform .12s linear; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.rpl-marca { background: none; border: 0; }
+.rpl-parada { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: 800; font-size: .8rem; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.rpl-parada.pendiente { background: #8d8d8d; }
+.rpl-parada.servicio { background: var(--azul); animation: rpl-pulso 1.2s ease-in-out infinite; }
+.rpl-parada.entregada { background: var(--verde); }
+@keyframes rpl-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(31,95,139,.6); } 50% { box-shadow: 0 0 0 9px rgba(31,95,139,0); } }
+.rpl-tarjeta { line-height: 1.4; font-size: .9rem; }
+.rpl-lateral { display: grid; gap: var(--espacio-2); align-content: start; min-width: 0; }
+.rpl-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-2); margin: 0; }
+.rpl-datos div { background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.rpl-datos div.ancho { grid-column: 1 / -1; }
+.rpl-datos div.doble { grid-column: span 2; }
+.rpl-datos dt { font-size: .72rem; color: var(--secundario); }
+.rpl-datos dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rpl-resumen { margin: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); }
+.rpl-resumen .metrica { padding: var(--espacio-2) var(--espacio-3); }
+.rpl-resumen .valor { font-size: 1.15rem; }
+.rpl-lista-titulo { margin: var(--espacio-2) 0 0; font-size: .95rem; }
+.rpl-lista { list-style: none; padding: 0; margin: 0; max-height: 320px; overflow-y: auto; display: grid; gap: 4px; }
+.rpl-item { all: unset; box-sizing: border-box; display: flex; gap: var(--espacio-2); align-items: center; width: 100%; min-height: 44px; padding: 4px 8px; border-radius: 8px; cursor: pointer; border: 1px solid var(--borde); }
+.rpl-item:hover, .rpl-item:focus-visible { background: var(--vino-suave); }
+.rpl-item small { display: block; color: var(--secundario); }
+.rpl-item-txt { min-width: 0; overflow: hidden; }
+.rpl-item-txt strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rpl-num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #8d8d8d; color: #fff; display: grid; place-items: center; font-size: .78rem; font-weight: 800; }
+.rpl-lista li.servicio .rpl-num { background: var(--azul); }
+.rpl-lista li.entregada .rpl-num { background: var(--verde); }
+.rpl-grafico { border-top: 1px solid var(--borde); padding-top: var(--espacio-2); }
+.rpl-grafico-cab { display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-2); font-size: .8rem; color: var(--secundario); }
+.rpl-grafico-cab button { min-height: 32px; padding: .1rem .6rem; }
+.ley-vel::before, .ley-cajas::before { content: ""; display: inline-block; width: 12px; height: 4px; margin-right: 4px; vertical-align: middle; background: #1f5f8b; }
+.ley-cajas::before { background: #6b1e2e; }
+.rpl-grafico svg { width: 100%; height: 110px; display: block; touch-action: none; cursor: crosshair; }
+.rpl.sin-grafico .rpl-grafico svg { display: none; }
+.rpl-controles { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+.rpl-controles button { min-width: 44px; min-height: 44px; padding: .3rem .6rem; font-size: 1.05rem; }
+.rpl-controles .rpl-play { min-width: 56px; }
+.rpl-vel-et { display: flex; align-items: center; gap: 4px; margin: 0; font-weight: 400; font-size: .85rem; }
+.rpl-vel { width: auto; min-height: 44px; }
+.rpl-hora-grande { font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; min-width: 3.6rem; }
+.rpl-linea { flex: 1 1 100%; padding: 4px 0 18px; }
+.rpl-linea-pista { position: relative; height: 12px; background: #ecebe6; border-radius: 6px; cursor: pointer; touch-action: none; }
+.rpl-linea-hecho { position: absolute; left: 0; top: 0; bottom: 0; background: var(--vino); border-radius: 6px; opacity: .55; pointer-events: none; }
+.rpl-linea-marca { position: absolute; top: -3px; width: 3px; height: 18px; margin-left: -1.5px; background: var(--azul); border-radius: 2px; pointer-events: none; }
+.rpl-linea-hora { position: absolute; top: 15px; transform: translateX(-50%); font-size: .7rem; color: var(--secundario); pointer-events: none; white-space: nowrap; }
+.rpl-linea-cursor { position: absolute; top: -6px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: #fff; border: 3px solid var(--vino); box-shadow: var(--sombra-1); }
+/* xs/sm: mapa al 60 %, controles en barra fija inferior */
+@media (max-width: 767px) {
+  .rpl { padding: var(--espacio-2); }
+  .rpl-controles { position: sticky; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 20; background: var(--superficie); border-top: 1px solid var(--borde); padding: var(--espacio-2) 0 0; }
+  .rpl-panel .rpl-grafico svg { display: none; }
+  .rpl-panel.con-grafico .rpl-grafico svg { display: block; }
+  .rpl-vel-et { font-size: 0; } .rpl-vel-et select { font-size: 16px; }
+  .rpl-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* md: mapa + panel lateral · lg/xl: mapa grande + columna derecha + gráfico abajo */
+@media (min-width: 768px) {
+  .rpl-cuerpo { grid-template-columns: minmax(0, 1fr) 300px; }
+  .rpl-mapa-env { height: 62dvh; min-height: 420px; }
+  .rpl-lista { max-height: calc(62dvh - 330px); min-height: 120px; }
+}
+@media (min-width: 1440px) { .rpl-cuerpo { grid-template-columns: minmax(0, 1fr) 360px; } .rpl-mapa-env { height: 66dvh; } }
+/* Pantalla completa y televisión */
+.rpl:fullscreen { border-radius: 0; height: 100dvh; overflow: auto; }
+.rpl:fullscreen .rpl-mapa-env { height: 72dvh; }
+.rpl-pantalla, .rpl-completo { border: 0; border-radius: 0; min-height: 100dvh; }
+.rpl-pantalla .rpl-mapa-env, .rpl-completo .rpl-mapa-env { height: 74dvh; }
+.rpl-pantalla .rpl-cab, .rpl-pantalla .rpl-controles, .rpl-completo.rpl-inactivo .rpl-controles, .rpl-completo.rpl-inactivo .rpl-cab { transition: opacity .4s; }
+.rpl-inactivo .rpl-controles, .rpl-inactivo .rpl-cab { opacity: 0; pointer-events: none; }
+@media (min-width: 1920px) { .rpl-pantalla { font-size: 1.4rem; } .rpl-pantalla .rpl-cuerpo { grid-template-columns: minmax(0, 1fr) 480px; } }
+@media (prefers-reduced-motion: reduce) { .rpl-parada.servicio { animation: none; } .rpl-furgo-giro { transition: none; } }
+/* Pestañas de /rutas/mapa */
+.pestanas { display: flex; gap: var(--espacio-1); border-bottom: 1px solid var(--borde); margin-bottom: var(--espacio-3); overflow-x: auto; }
+.pestanas [role=tab] { all: unset; cursor: pointer; padding: var(--espacio-2) var(--espacio-4); min-height: 44px; box-sizing: border-box; display: flex; align-items: center; border-bottom: 3px solid transparent; font-weight: 600; color: var(--secundario); white-space: nowrap; }
+.pestanas [role=tab][aria-selected=true] { color: var(--vino); border-bottom-color: var(--vino); }
+.panel-oculto { position: absolute !important; left: -10000px !important; width: 1200px; visibility: hidden; }
+/* «Mapa y capas» (mapa de la v3) dentro del armazón */
+.rm-incrustado { display: flex; flex-direction: column; height: min(80dvh, 860px); min-height: 520px; border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; background: var(--superficie); }
+.rm-incrustado .rm-barra { position: static; }
+@media (max-width: 767px) { .rm-incrustado { height: auto; } .rm-incrustado .rm-mapa { min-height: 55dvh; } }
+body.replay-completo { margin: 0; min-height: 100dvh; background: var(--superficie); }
+.replay-volver { margin: 0; padding: var(--espacio-2) var(--espacio-3); font-size: .9rem; }
+.rpl [hidden] { display: none !important; }
+/* Los paneles de Leaflet (z-index 400+) no deben pasar por encima de la barra superior fija */
+.rpl-mapa-env, .rm-incrustado, .rm-mapa { isolation: isolate; z-index: 0; }

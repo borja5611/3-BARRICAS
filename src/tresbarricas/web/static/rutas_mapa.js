@@ -56,7 +56,7 @@
   var chkZbe = document.getElementById("capa-zbe");
   if (chkZbe) { chkZbe.addEventListener("change", function () { if (chkZbe.checked) { capaZbe.addTo(map); } else { map.removeLayer(capaZbe); } }); }
 
-  if (!plan) { map.setView([40.5, -3.6], 10); return; }
+  if (!plan) { map.setView([40.5, -3.6], 10); window.tbMapaCapas = { map: map, limites: null }; return; }
 
   /* ---------- Ruta coloreada por tráfico (borde blanco 2 px) ---------- */
   var limites = L.latLngBounds([]);
@@ -106,6 +106,7 @@
     limites.extend([p.lat, p.lon]);
   });
   if (limites.isValid()) { map.fitBounds(limites, { padding: [30, 30] }); }
+  window.tbMapaCapas = { map: map, limites: limites };
 
   /* ---------- Furgoneta animada ---------- */
   var furgo = L.circleMarker(plan.algete || [40.597, -3.497], { radius: 9, color: "#fff", weight: 3, fillColor: "#1f5f8b", fillOpacity: 1 }).addTo(map);
