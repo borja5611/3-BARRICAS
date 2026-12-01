@@ -116,7 +116,6 @@ def _pendiente(request: Request, url: str, fase: str):
 _PENDIENTES = {
     "/rutas/vivo": "H7",
     "/almacen/carga": "H8",
-    "/ajustes/acceso": "H3",
     "/ajustes/flota": "H8",
     "/rutas/replay": "H4",
     "/rutas/cierre": "H6",

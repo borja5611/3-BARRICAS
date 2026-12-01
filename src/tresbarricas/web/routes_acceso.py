@@ -228,3 +228,65 @@ def entrada_enviar(ruta: str, request: Request, usuario: str = Form(""), passwor
     if not _es_secreta(ruta):
         raise HTTPException(404)
     return entrada_post(request, session, usuario, password, next, paso, pre, codigo)
+
+
+# ---------------------------------------------------------------------------
+# Ajustes › Acceso y enlaces (gerencia, 5.3)
+# ---------------------------------------------------------------------------
+
+requiere_acceso = auth.require_route("/ajustes/acceso")
+
+
+def datos_acceso(request: Request) -> dict:
+    from .. import red
+
+    bp = red.base_publica(request)
+    t = red.tunel_activo()
+    return {
+        "base": bp,
+        "tunel": t,
+        "ip_lan": red.ip_lan(),
+        "ruta_panel": acceso.url_panel(),
+        "ruta_desde_entorno": acceso.desde_entorno(),
+        "url_visor": acceso.url_visor(),
+        "visor_desde_entorno": bool(__import__("os").environ.get("BARRICAS_URL_VISOR")),
+    }
+
+
+@router.get("/ajustes/acceso")
+def ajustes_acceso(request: Request, comprobar: str = "", user: Usuario = Depends(requiere_acceso), session: Session = Depends(get_session)):
+    from .. import red
+
+    d = datos_acceso(request)
+    visor_ok = red.comprobar_url(d["url_visor"] + "/") if (comprobar and d["url_visor"]) else None
+    enlaces = []
+    try:
+        from ..routing_v3 import enlaces as enlaces_mod
+
+        enlaces = enlaces_mod.activos(session)
+    except ImportError:
+        pass
+    return render(request, "interno/ajustes_acceso.html", visor_ok=visor_ok, enlaces=enlaces, **d,
+                  mensaje_ok=request.query_params.get("ok"), mensaje_error=request.query_params.get("error"))
+
+
+@router.post("/ajustes/acceso/regenerar")
+def ajustes_regenerar(user: Usuario = Depends(requiere_acceso), session: Session = Depends(get_session)):
+    try:
+        nueva = acceso.regenerar()
+    except RuntimeError as exc:
+        return RedirectResponse(f"/ajustes/acceso?error={exc}", status_code=303)
+    audit.log(session, user.usuario, "ruta_admin_regenerada", "acceso")
+    session.commit()
+    return RedirectResponse(f"/ajustes/acceso?ok=Nueva dirección del panel: /{nueva}. La anterior ya no funciona.", status_code=303)
+
+
+@router.post("/ajustes/acceso/visor")
+def ajustes_visor(url_visor: str = Form(""), user: Usuario = Depends(requiere_acceso), session: Session = Depends(get_session)):
+    url_visor = url_visor.strip().rstrip("/")
+    if url_visor and not url_visor.startswith("https://"):
+        return RedirectResponse("/ajustes/acceso?error=La URL del visor debe empezar por https://", status_code=303)
+    acceso.guardar_url_visor(url_visor)
+    audit.log(session, user.usuario, "url_visor", "acceso", url=url_visor)
+    session.commit()
+    return RedirectResponse("/ajustes/acceso?ok=URL del visor guardada", status_code=303)

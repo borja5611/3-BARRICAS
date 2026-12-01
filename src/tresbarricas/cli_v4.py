@@ -56,12 +56,30 @@ def texto_accesos(puerto: int = 8000) -> str:
     return texto
 
 
+def _servir(args) -> None:
+    from . import red
+
+    red.servir(args.puerto)
+
+
+def _tunel(args) -> None:
+    from . import red
+
+    raise SystemExit(red.tunel(args.puerto))
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python tasks.py", description="Comandos de 3-BARRICAS v4")
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("acceso", help="Muestra (o regenera) la dirección secreta del panel")
     s.add_argument("--regenerar", action="store_true")
     s.set_defaults(fn=_acceso)
+    s = sub.add_parser("servir", help="Servidor accesible desde la red (0.0.0.0:8000)")
+    s.add_argument("--puerto", type=int, default=8000)
+    s.set_defaults(fn=_servir)
+    s = sub.add_parser("tunel", help="Túnel https con cloudflared (si está instalado)")
+    s.add_argument("--puerto", type=int, default=8000)
+    s.set_defaults(fn=_tunel)
     args = p.parse_args(argv)
     args.fn(args)
     return 0

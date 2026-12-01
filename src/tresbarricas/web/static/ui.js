@@ -117,6 +117,14 @@
 
   /* ---------- Autoenvío (select[data-autoenvio]) e impresión ([data-imprimir]) ---------- */
   $$("[data-autoenvio]").forEach(function (c) { c.addEventListener("change", function () { var f = c.form; if (f) { f.requestSubmit ? f.requestSubmit() : f.submit(); } }); });
+  $$("[data-copiar]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var el = $(b.getAttribute("data-copiar")); if (!el) { return; }
+      var t = el.value || el.textContent.trim();
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { window.tbToast("Copiado", "ok"); })
+        .catch(function () { window.prompt("Copia el texto:", t); });
+    });
+  });
   $$("[data-imprimir]").forEach(function (b) { b.addEventListener("click", function () { window.print(); }); });
 
   /* ---------- Cajón lateral de detalle: <a data-cajon href="..."> carga el fragmento ---------- */

@@ -66,6 +66,9 @@ def test_ningun_modulo_hace_peticiones_http_salientes():
     # módulo, que importa el cliente HTTP dentro de sus funciones; la validación opcional con Google
     # Routes (6.5) hace lo mismo.
     descargas_v3 = {SRC / "descargas.py", SRC / "geo" / "providers.py"}
+    # v4 (5.1 y 5.3): `red.py` consulta la IP local con `socket` (sin enviar paquetes) y comprueba el visor
+    # publicado con `httpx` solo cuando la persona pulsa «Comprobar»; ambos, importados dentro de funciones.
+    red_v4 = {SRC / "red.py"}
     for py in SRC.rglob("*.py"):
         arbol = ast.parse(py.read_text(encoding="utf-8"))
         for nodo in ast.walk(arbol):
@@ -76,6 +79,9 @@ def test_ningun_modulo_hace_peticiones_http_salientes():
                 nombres = [nodo.module]
             for n in nombres:
                 if py in descargas_v3 and n == "httpx":
+                    assert nodo.col_offset > 0, py  # import perezoso
+                    continue
+                if py in red_v4 and n in {"httpx", "socket"}:
                     assert nodo.col_offset > 0, py  # import perezoso
                     continue
                 assert n not in prohibidos and not n.startswith("urllib.request"), (py, n)

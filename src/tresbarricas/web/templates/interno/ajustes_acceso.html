@@ -1,0 +1,61 @@
+{% extends "interno/base.html" %}
+{% block content %}
+<div class="cabecera-pagina"><div><h1>Acceso y enlaces</h1><p>Dónde se abre el panel, cómo llega la ruta al móvil del conductor y qué enlaces siguen vivos.</p></div></div>
+<div class="rejilla">
+  <section class="bloque">
+    <h2>URL pública</h2>
+    <p><code>{{ base.url }}</code>
+      {% if base.origen == 'tunel' %}<span class="insignia ok">túnel</span>{% elif base.origen == 'entorno' %}<span class="insignia ok">configurada</span>{% elif base.origen == 'proxy' %}<span class="insignia info">proxy</span>{% elif base.origen == 'lan' %}<span class="insignia aviso">misma wifi</span>{% else %}<span class="insignia error">solo este ordenador</span>{% endif %}
+      {% if base.https %}<span class="insignia ok">https</span>{% endif %}</p>
+    {% if base.aviso %}<p class="muted">{{ base.aviso }}</p>{% endif %}
+    {% if not base.https %}<div class="aviso">Sin https, el enlace del conductor no se puede abrir fuera de la nave y el GPS del navegador no funciona. Abre el túnel: <code>python tasks.py tunel</code>.</div>{% endif %}
+    <h3>Túnel</h3>
+    {% if tunel %}<p><span class="insignia ok">Abierto</span> <code>{{ tunel.url }}</code></p>{% else %}<p><span class="insignia aviso">Cerrado</span> Con <code>cloudflared</code> instalado: <code>python tasks.py tunel</code>. Si falta: <code>winget install Cloudflare.cloudflared</code>.</p>{% endif %}
+    {% if ip_lan %}<p class="muted">Solo para pruebas en la misma wifi (nunca en un QR): <code>http://{{ ip_lan }}:8000/</code></p>{% endif %}
+  </section>
+  <section class="bloque">
+    <h2>Dirección del panel</h2>
+    <p><code id="url-panel">{{ base.url if base.origen in ('tunel', 'entorno', 'proxy') else 'http://localhost:8000' }}{{ ruta_panel }}</code></p>
+    <div class="acciones">
+      <button type="button" class="gris" data-copiar="#url-panel">Copiar</button>
+      {% if not ruta_desde_entorno %}
+      <form method="post" action="/ajustes/acceso/regenerar" data-confirm="¿Crear una dirección nueva para el panel? La actual dejará de funcionar al momento y tendrás que usar la nueva."><button type="submit" class="rojo">Regenerar</button></form>
+      {% else %}<span class="muted">Fijada con BARRICAS_RUTA_ADMIN.</span>{% endif %}
+    </div>
+    <p class="muted">Sin la dirección exacta, el panel responde «Página no encontrada». No la compartas por canales públicos.</p>
+  </section>
+  <section class="bloque">
+    <h2>Visor del conductor</h2>
+    {% if url_visor %}
+      <p><code>{{ url_visor }}/</code>
+        {% if visor_ok is true %}<span class="insignia ok">Responde</span>{% elif visor_ok is false %}<span class="insignia error">No responde</span>{% endif %}</p>
+      <a class="btn gris" href="/ajustes/acceso?comprobar=1">Comprobar</a>
+    {% else %}
+      <p><span class="insignia aviso">Sin publicar</span> Mientras no se publique, el QR del conductor usa la hoja de Google Maps por tramos. Prueba local: <a href="/visor/">/visor/</a>.</p>
+      <p class="muted">Pasos: <code>python tasks.py visor-exportar</code> y sube <code>dist/visor/</code> a un repositorio público nuevo <code>3-barricas-visor</code> con GitHub Pages.</p>
+    {% endif %}
+    {% if not visor_desde_entorno %}
+    <form method="post" action="/ajustes/acceso/visor" class="form-row">
+      <div><label for="url_visor">URL del visor publicado</label><input id="url_visor" name="url_visor" type="url" placeholder="https://usuario.github.io/3-barricas-visor" value="{{ url_visor }}"></div>
+      <div><button type="submit">Guardar</button></div>
+    </form>
+    {% else %}<p class="muted">Fijada con BARRICAS_URL_VISOR.</p>{% endif %}
+  </section>
+</div>
+<section class="bloque" id="enlaces">
+  <h2>Enlaces de conductor activos</h2>
+  {% block enlaces %}
+  {% if enlaces %}
+  <div class="tabla-scroll"><table class="tarjetas">
+    <thead><tr><th>Ruta</th><th>Fecha</th><th>Creado</th><th>Caduca</th><th>Último uso</th><th></th></tr></thead>
+    <tbody>{% for e in enlaces %}<tr>
+      <td data-label="Ruta">{{ e.ruta }}</td><td data-label="Fecha">{{ e.fecha }}</td><td data-label="Creado">{{ e.creado }}</td><td data-label="Caduca">{{ e.caduca }}</td><td data-label="Último uso">{{ e.ultimo_uso or '—' }}</td>
+      <td><form method="post" action="/ajustes/acceso/enlaces/{{ e.id }}/revocar" data-confirm="¿Revocar este enlace? El conductor dejará de poder abrirlo."><button class="rojo" type="submit">Revocar</button></form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <div class="vacio"><strong>No hay enlaces activos.</strong>Se crean al aprobar un plan en el planificador.</div>
+  {% endif %}
+  {% endblock %}
+</section>
+{% endblock %}
