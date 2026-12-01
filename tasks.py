@@ -5,7 +5,7 @@ Uso: python tasks.py <comando> [opciones]
 v2: install | seed | demo-data | run | test | demo   (seed, demo-data y demo trabajan sobre la base v2)
 v3: datos-mapa | datos-trafico [--meses N] | datos-zbe | datos-voz | datos-leaflet
     mundo-v3 | demo-v3 | organizar | entrenar --horas N [--reanudar] [--nucleos N] | captar
-v4: copia-seguridad | copias
+v4: copia-seguridad | copias | acceso [--regenerar]
 
 Los comandos que recrean bases, descargan datos o consumen muchos recursos se niegan a ejecutar si hay un
 entrenamiento en marcha (salida con código 2). `--forzar` lo salta tras escribir SI.
@@ -96,6 +96,13 @@ def entrenar(args: list[str]) -> None:
     _run("-m", "tresbarricas.cli_v3", "entrenar", *args)
 
 
+def _cli4(nombre: str):
+    def comando(args: list[str]) -> None:
+        _run("-m", "tresbarricas.cli_v4", nombre, *args)
+
+    return comando
+
+
 def demo_v3(args: list[str]) -> None:
     _run("-m", "tresbarricas.cli_v3", "demo-v3", *args)
     run([])
@@ -120,6 +127,7 @@ COMMANDS = {
     "captar": _cli("captar"),
     "copia-seguridad": copia_seguridad,
     "copias": copias,
+    "acceso": _cli4("acceso"),
 }
 
 

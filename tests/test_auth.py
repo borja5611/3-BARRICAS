@@ -1,11 +1,11 @@
-"""F1 · Acceso interno y de portal."""
+"""F1 · Acceso interno y de portal (adaptado a la v4: entrada por la ruta secreta, /login desconectado)."""
 
 from sqlalchemy import select
 
 from tresbarricas import db
 from tresbarricas.models import RegistroActividad
 
-from .conftest import do_login
+from .conftest import do_login, url_panel
 
 
 def test_login_interno_correcto(client):
@@ -16,15 +16,16 @@ def test_login_interno_correcto(client):
 
 
 def test_login_interno_incorrecto(client):
-    r = client.post("/login", data={"usuario": "admin", "password": "mala"})
+    r = client.post(url_panel(), data={"usuario": "admin", "password": "mala"})
     assert r.status_code == 401
-    assert "incorrectos" in r.text
-    assert "tb_sesion" not in client.cookies
+    assert "Usuario o contraseña no válidos" in r.text
+    assert "tb_sess" not in client.cookies
 
 
 def test_login_interno_rechaza_clientes(client):
-    r = client.post("/login", data={"usuario": "c007", "password": "demo1234"})
+    r = client.post(url_panel(), data={"usuario": "c007", "password": "demo1234"})
     assert r.status_code == 401
+    assert "Usuario o contraseña no válidos" in r.text
 
 
 def test_login_portal_correcto(client):
@@ -46,13 +47,13 @@ def test_conductor_va_a_su_app(client):
 
 
 def test_login_muestra_usuarios_demo(client):
-    assert "demo1234" in client.get("/login").text
+    assert "demo1234" in client.get(url_panel()).text
     assert "c007" in client.get("/portal/login").text
 
 
-def test_sin_sesion_redirige_a_login(client):
+def test_sin_sesion_404_neutro(client):
     r = client.get("/inicio", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].startswith("/login")
+    assert r.status_code == 404
 
 
 def test_rol_incorrecto_403(client):

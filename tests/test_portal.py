@@ -85,7 +85,7 @@ def test_aislamiento_entre_clientes(login, session):
     html = c.get("/portal").text
     assert "Olavide" not in html
     # Los internos no entran al portal ni los clientes a lo interno
-    assert c.get("/inicio").status_code == 403
+    assert c.get("/inicio").status_code == 404  # v4: la cookie de cliente nunca abre el panel (404 neutro)
     c2 = login("admin")
     assert c2.get("/portal").status_code == 403
 

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Verificación · 3-BARRICAS</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/ui.css">
+</head>
+<body class="entrada">
+<main class="movil" style="max-width:420px;margin-top:8vh">
+  <div class="card">
+    <div class="logo">3-BARRICAS</div>
+    <p class="muted">Segundo paso: código de tu aplicación de autenticación</p>
+    {% if error %}<div class="aviso error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ accion }}">
+      <input type="hidden" name="paso" value="codigo">
+      <input type="hidden" name="pre" value="{{ pre }}">
+      <input type="hidden" name="next" value="{{ next or '' }}">
+      <label for="codigo">Código de 6 cifras (o uno de recuperación)</label>
+      <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="12">
+      <div class="acciones"><button type="submit" class="grande" style="width:100%">Verificar</button></div>
+    </form>
+    <p class="muted">Si has perdido el móvil, usa un código de recuperación o pide a gerencia que restablezca tu doble factor.</p>
+  </div>
+</main>
+</body>
+</html>

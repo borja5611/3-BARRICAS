@@ -2,27 +2,28 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Acceso interno · 3-BARRICAS</title>
-  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Acceso · 3-BARRICAS</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <link rel="icon" href="/static/icono.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/ui.css">
 </head>
-<body>
+<body class="entrada">
 <main class="movil" style="max-width:420px;margin-top:8vh">
   <div class="card">
     <div class="logo">3-BARRICAS</div>
-    <p class="muted">Gestión · acceso interno</p>
+    <p class="muted">Gestión · acceso del equipo</p>
     {% if error %}<div class="aviso error" role="alert">{{ error }}</div>{% endif %}
-    <form method="post" action="/login">
+    <form method="post" action="{{ accion }}" autocomplete="on">
       <input type="hidden" name="next" value="{{ next or '' }}">
       <label for="usuario">Usuario</label>
-      <input id="usuario" name="usuario" autocomplete="username" required value="{{ usuario or '' }}">
+      <input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" required value="{{ usuario or '' }}">
       <label for="password">Contraseña</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
       <div class="acciones"><button type="submit" class="grande" style="width:100%">Entrar</button></div>
     </form>
-    <p class="muted" style="color:#9a9a9f">Usuarios de demostración: gerencia / admin / almacen / comercial / conductor1 / conductor2 · contraseña demo1234</p>
-    <p class="muted"><a href="/portal/login">Acceso para clientes</a> · <a href="/">Web pública</a></p>
+    {% if demo %}<p class="muted" style="color:#9a9a9f">Usuarios de demostración: gerencia / admin / almacen / comercial / conductor1 / conductor2 · contraseña demo1234</p>{% endif %}
   </div>
   <p class="nota-fija">{{ FOOTER_INTERNO }}</p>
 </main>

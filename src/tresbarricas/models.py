@@ -178,6 +178,25 @@ class Usuario(Base):
     vehiculo_codigo: Mapped[str | None] = mapped_column(ForeignKey("vehiculo.codigo"), nullable=True)
     password_hash: Mapped[str] = mapped_column(String(256))
     password_salt: Mapped[str] = mapped_column(String(64))
+    # v4 (H2): doble factor, baja lógica, cambio obligatorio de clave y último acceso
+    activo: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+    totp_secreto: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    totp_activo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    totp_recuperacion: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    debe_cambiar_clave: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    ultimo_acceso: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class IntentoLogin(Base):
+    """v4 (4.3): intentos de entrada al panel para limitar fallos por IP y usuario."""
+
+    __tablename__ = "intento_login"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ts: Mapped[datetime] = mapped_column(DateTime, index=True)
+    ip: Mapped[str] = mapped_column(String(64))
+    usuario: Mapped[str] = mapped_column(String(64))
+    ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    motivo: Mapped[str] = mapped_column(String(32), default="")
 
 
 # ---------------------------------------------------------------------------

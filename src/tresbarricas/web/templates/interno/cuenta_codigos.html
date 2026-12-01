@@ -1,0 +1,9 @@
+{% extends "interno/base.html" %}
+{% block title %}Códigos de recuperación{% endblock %}
+{% block content %}
+<div class="cabecera-pagina"><div><h1>Códigos de recuperación</h1><p>Se muestran <strong>una sola vez</strong>. Guárdalos en un lugar seguro: cada uno sirve una vez si pierdes el móvil.</p></div></div>
+<div class="bloque">
+  <ol class="codigos-recuperacion">{% for c in codigos %}<li><code>{{ c }}</code></li>{% endfor %}</ol>
+  <div class="acciones"><button type="button" class="gris" data-imprimir>Imprimir</button><a class="btn" href="/cuenta/seguridad?ok=Doble factor activado">He guardado los códigos</a></div>
+</div>
+{% endblock %}

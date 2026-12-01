@@ -48,6 +48,14 @@ def configure(url: str | None = None) -> Engine:
         Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
     _engine = _make_engine(url)
     _SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False, future=True)
+    try:
+        from . import migraciones
+
+        migraciones.aplicar(_engine)
+    except Exception:  # noqa: BLE001 - una base antigua o en uso no impide arrancar
+        import logging
+
+        logging.getLogger("tresbarricas").exception("No se ha podido aplicar la migración aditiva")
     return _engine
 
 

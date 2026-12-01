@@ -115,6 +115,10 @@
     $$("select, input[type=checkbox], input[type=date]", f).forEach(function (c) { c.addEventListener("change", function () { f.requestSubmit ? f.requestSubmit() : f.submit(); }); });
   });
 
+  /* ---------- Autoenvío (select[data-autoenvio]) e impresión ([data-imprimir]) ---------- */
+  $$("[data-autoenvio]").forEach(function (c) { c.addEventListener("change", function () { var f = c.form; if (f) { f.requestSubmit ? f.requestSubmit() : f.submit(); } }); });
+  $$("[data-imprimir]").forEach(function (b) { b.addEventListener("click", function () { window.print(); }); });
+
   /* ---------- Cajón lateral de detalle: <a data-cajon href="..."> carga el fragmento ---------- */
   var cajon = null;
   function abrirCajon(titulo, html) {

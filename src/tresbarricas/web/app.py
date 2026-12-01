@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 import traceback
 
 from fastapi import FastAPI, HTTPException, Request
@@ -11,13 +12,39 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import audit, auth, db, utils
-from . import routes_auth, routes_customers, routes_insights, routes_documents, routes_driver, routes_notify, routes_inbox, routes_internal, routes_orders, routes_portal, routes_public, routes_routes, routes_v3_captacion, routes_v3_llamadas, routes_v3_motor, routes_v3_organizar, routes_v3_redireccion, routes_v3_rutas, routes_panel
+from . import routes_auth, routes_customers, routes_insights, routes_documents, routes_driver, routes_notify, routes_inbox, routes_internal, routes_orders, routes_portal, routes_public, routes_routes, routes_v3_captacion, routes_v3_llamadas, routes_v3_motor, routes_v3_organizar, routes_v3_redireccion, routes_v3_rutas, routes_panel, routes_acceso
 from .templating import STATIC_DIR, render
 
 log = logging.getLogger("tresbarricas")
 
 app = FastAPI(title="3-BARRICAS", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+@app.middleware("http")
+async def _cabeceras_y_sesion(request: Request, call_next):
+    """Cabeceras del panel (4.2) y renovación de la cookie de equipo con la actividad (4.3)."""
+    from .. import seguridad_web
+
+    response = await call_next(request)
+    path = request.url.path
+    if not seguridad_web.es_publica(path):
+        for k, v in seguridad_web.CABECERAS_PANEL.items():
+            response.headers.setdefault(k, v)
+    token = request.cookies.get(auth.COOKIE_EQUIPO)
+    if token and "set-cookie" not in {k.lower() for k in response.headers.keys()}:
+        datos = auth.leer_sesion_equipo(token)
+        if datos is None:
+            response.delete_cookie(auth.COOKIE_EQUIPO, path="/")
+        elif time.time() - float(datos.get("a", 0)) > 60:
+            response.set_cookie(auth.COOKIE_EQUIPO, auth.renovar_token(datos), max_age=auth.MAX_AGE_INTERNO, httponly=True,
+                                samesite="lax", secure=seguridad_web.cookie_segura(), path="/")
+    return response
+
+
+from ..seguridad_web import CsrfMiddleware  # noqa: E402
+
+app.add_middleware(CsrfMiddleware)
 
 
 @app.get("/salud")
@@ -27,6 +54,7 @@ def salud() -> dict:
 
 app.include_router(routes_auth.router)
 app.include_router(routes_panel.router)
+app.include_router(routes_acceso.router)
 app.include_router(routes_internal.router)
 app.include_router(routes_public.router)
 app.include_router(routes_documents.router)
@@ -44,6 +72,8 @@ app.include_router(routes_v3_organizar.router)
 app.include_router(routes_v3_motor.router)
 app.include_router(routes_v3_captacion.router)
 app.include_router(routes_v3_redireccion.router)
+# La ruta secreta del panel (/{ruta}) va la última: todo lo demás tiene prioridad.
+app.include_router(routes_acceso.router_entrada)
 
 # Carpeta vigilada de llamadas (12.1); los tests la desactivan con BARRICAS_VIGILAR_LLAMADAS=0
 from ..calls import vigilante  # noqa: E402
@@ -75,10 +105,23 @@ def _wants_json(request: Request) -> bool:
 
 @app.exception_handler(auth.LoginRequired)
 async def _login_required(request: Request, exc: auth.LoginRequired):
+    """Sin sesión de equipo: 404 neutro, idéntico al de una URL inexistente (v4, 4.2).
+    En el portal del cliente se lleva al área de clientes."""
+    if exc.portal:
+        return RedirectResponse("/clientes", status_code=303)
+    return _no_encontrada(request)
+
+
+def _no_encontrada(request: Request):
     if _wants_json(request):
-        return JSONResponse({"detail": "Sesión necesaria"}, status_code=401)
-    destino = "/portal/login" if exc.portal else f"/login?next={request.url.path}"
-    return RedirectResponse(destino, status_code=303)
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    request.state.user = None
+    return render(request, "error.html", status_code=404, titulo=_TITULOS[404], detalle="La página que buscas no existe.", inicio="/")
+
+
+@app.exception_handler(auth.CompletarCuenta)
+async def _completar_cuenta(request: Request, exc: auth.CompletarCuenta):
+    return RedirectResponse(exc.destino, status_code=303)
 
 
 @app.exception_handler(auth.SinPermiso)
@@ -103,6 +146,8 @@ async def _sin_permiso(request: Request, exc: auth.SinPermiso):
 
 @app.exception_handler(StarletteHTTPException)
 async def _http_error(request: Request, exc: StarletteHTTPException):
+    if exc.status_code == 404 and getattr(request.state, "user", None) is None:
+        return _no_encontrada(request)
     if _wants_json(request):
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     user = getattr(request.state, "user", None)

@@ -85,8 +85,15 @@ def anon_client(client):
     return client
 
 
+def url_panel() -> str:
+    """Entrada del equipo por la ruta secreta (v4, 4.2): /login ya no existe."""
+    from tresbarricas import acceso
+
+    return acceso.url_panel()
+
+
 def do_login(client: TestClient, usuario: str, password: str = "demo1234"):
-    url = "/portal/login" if usuario.startswith("c0") else "/login"
+    url = "/portal/login" if usuario.startswith("c0") else url_panel()
     return client.post(url, data={"usuario": usuario, "password": password}, follow_redirects=False)
 
 

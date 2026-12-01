@@ -120,6 +120,8 @@ def contexto(user, path: str) -> dict:
     try:
         cont = contadores(s, rol)
         avs = avisos(s, rol, cont)
+        if rol in ("gerencia", "administracion") and not getattr(user, "totp_activo", False):
+            avs.insert(0, {"gravedad": "info", "texto": "Recomendado: activa el doble factor de tu cuenta", "url": "/cuenta/seguridad"})
         campeona = version_campeona(s)
     except Exception:  # noqa: BLE001 - el armazón nunca rompe la página
         pass

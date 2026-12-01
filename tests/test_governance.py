@@ -29,7 +29,8 @@ def test_todas_las_rutas_200_con_rol_correcto_y_403_con_incorrecto(login):
         c = login(usuario)
         for ruta, roles in rutas.items():
             r = c.get(ruta, follow_redirects=False)
-            esperado = 200 if rol in roles else 403
+            # v4: sin sesión de equipo (la cookie de cliente no lo es) el panel responde 404 neutro
+            esperado = 200 if rol in roles else (404 if rol == "cliente" else 403)
             assert r.status_code == esperado, (rol, ruta, r.status_code)
 
 

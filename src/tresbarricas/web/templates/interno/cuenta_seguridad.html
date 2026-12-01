@@ -1,0 +1,53 @@
+{% extends "interno/base.html" %}
+{% block title %}Seguridad de la cuenta{% endblock %}
+{% block titulo_barra %}Seguridad de la cuenta{% endblock %}
+{% block content %}
+<div class="cabecera-pagina"><div><h1>Seguridad de la cuenta</h1><p>{{ user.nombre }} · {{ user.usuario }} · {{ ROL_NOMBRE.get(user.rol, user.rol) }}</p></div></div>
+{% if 'clave' in pendientes %}<div class="aviso error" role="alert">Tienes una contraseña temporal. Cámbiala para continuar.</div>{% endif %}
+{% if '2fa' in pendientes %}<div class="aviso error" role="alert">En producción, tu rol necesita el doble factor. Actívalo para continuar.</div>{% endif %}
+{% if recomendado %}<div class="aviso info"><span class="insignia info">Recomendado</span> Activa el doble factor: protege el panel aunque alguien conozca tu contraseña.</div>{% endif %}
+<div class="rejilla">
+  <section class="bloque" id="clave">
+    <h2>Contraseña</h2>
+    <form method="post" action="/cuenta/seguridad/clave">
+      <label for="actual">Contraseña actual</label><input id="actual" name="actual" type="password" autocomplete="current-password" required>
+      <label for="nueva">Nueva contraseña (mínimo 10 caracteres)</label><input id="nueva" name="nueva" type="password" autocomplete="new-password" minlength="10" required>
+      <label for="repetir">Repite la nueva</label><input id="repetir" name="repetir" type="password" autocomplete="new-password" minlength="10" required>
+      <div class="acciones"><button type="submit">Cambiar contraseña</button></div>
+    </form>
+  </section>
+  <section class="bloque" id="doble-factor">
+    <h2>Doble factor {% if user.totp_activo %}<span class="insignia ok">Activado</span>{% else %}<span class="insignia aviso">Desactivado</span>{% endif %}</h2>
+    {% if user.totp_activo %}
+      <p>Al entrar se te pedirá el código de tu aplicación (Google Authenticator, Microsoft Authenticator o similar). Te quedan {{ quedan }} códigos de recuperación.</p>
+      <form method="post" action="/cuenta/seguridad/totp/regenerar" class="form-row">
+        <div><label for="cod-r">Código actual</label><input id="cod-r" name="codigo" inputmode="numeric" maxlength="6" required></div>
+        <div><button type="submit" class="gris">Regenerar códigos de recuperación</button></div>
+      </form>
+      {% if not obligatorio %}
+      <details><summary>Desactivar el doble factor</summary>
+        <form method="post" action="/cuenta/seguridad/totp/desactivar" data-confirm="¿Desactivar el doble factor? La cuenta quedará protegida solo por la contraseña.">
+          <label for="pw-d">Contraseña</label><input id="pw-d" name="password" type="password" required>
+          <label for="cod-d">Código actual</label><input id="cod-d" name="codigo" inputmode="numeric" maxlength="6" required>
+          <div class="acciones"><button type="submit" class="rojo">Desactivar</button></div>
+        </form>
+      </details>
+      {% endif %}
+    {% elif paso == 'activar' and qr %}
+      <ol>
+        <li>Abre tu aplicación de autenticación y escanea este código QR.</li>
+        <li>Escribe el código de 6 cifras que te muestra para confirmar.</li>
+      </ol>
+      <p><img src="{{ qr }}" alt="Código QR para añadir 3-BARRICAS a tu aplicación de autenticación" width="200" height="200"></p>
+      <p class="muted">¿No puedes escanear? Escribe esta clave: <code>{{ secreto }}</code></p>
+      <form method="post" action="/cuenta/seguridad/totp/activar" class="form-row">
+        <div><label for="cod-a">Código de 6 cifras</label><input id="cod-a" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus></div>
+        <div><button type="submit">Confirmar y activar</button></div>
+      </form>
+    {% else %}
+      <p>Añade un segundo paso con un código que cambia cada 30 segundos en tu móvil.</p>
+      <a class="btn" href="/cuenta/seguridad?paso=activar">Activar el doble factor</a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -178,5 +178,6 @@ PUBLICAS_EXACTAS = {
     "/", "/bodegas", "/catalogo", "/hazte-cliente", "/contacto", "/privacidad", "/aviso-legal", "/cookies",
     "/robots.txt", "/sitemap.xml", "/edad", "/salud", "/sw.js", "/login", "/logout", "/portal/login",
     "/api/llamadas/webhook", "/clientes", "/admin", "/panel", "/administrator", "/wp-admin", "/wp-login.php", "/acceso",
+    "/{ruta}",  # entrada por la ruta secreta (solo responde a la vigente)
 }
 PUBLICAS_PREFIJOS = ("/static", "/img/", "/bodegas/", "/c/", "/visor", "/clientes/", "/conductor/manifest", "/portal/manifest")

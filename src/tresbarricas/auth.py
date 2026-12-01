@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import time
 from dataclasses import dataclass
 
 from fastapi import Depends, HTTPException, Request
@@ -16,9 +17,14 @@ from .db import get_session
 from .models import Usuario
 from .web import permisos
 
-COOKIE_NAME = "tb_sesion"
-MAX_AGE_INTERNO = 8 * 3600
+# v4 (4.3 y 4.5): cookies separadas para equipo y clientes, con secretos distintos.
+COOKIE_EQUIPO = "tb_sess"
+COOKIE_CLIENTE = "tb_cli"
+COOKIE_NAME = COOKIE_EQUIPO
+MAX_AGE_INTERNO = 12 * 3600  # 12 h, renovadas con la actividad
 MAX_AGE_PORTAL = 30 * 24 * 3600
+INACTIVIDAD_MAX = 30 * 60  # cierre por inactividad para gerencia y administración
+ROLES_CON_INACTIVIDAD = {"gerencia", "administracion"}
 
 ROLES_INTERNOS = ["gerencia", "administracion", "almacen", "comercial", "conductor"]
 OFICINA = list(permisos.OFICINA)
@@ -77,7 +83,7 @@ def verify_password(password: str, pw_hash: str, salt_hex: str) -> bool:
 
 def authenticate(session: Session, usuario: str, password: str) -> Usuario | None:
     user = session.get(Usuario, (usuario or "").strip().lower())
-    if user is None or not verify_password(password or "", user.password_hash, user.password_salt):
+    if user is None or not _activo(user) or not verify_password(password or "", user.password_hash, user.password_salt):
         return None
     return user
 
@@ -87,30 +93,57 @@ def authenticate(session: Session, usuario: str, password: str) -> Usuario | Non
 # ---------------------------------------------------------------------------
 
 
-def _serializer() -> URLSafeTimedSerializer:
-    return URLSafeTimedSerializer(config.settings.secret_key, salt="tb-sesion")
+def _ser_equipo() -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(config.settings.secret_key, salt="tb-sess-v4")
 
 
-def make_session_cookie(user: Usuario) -> tuple[str, int]:
-    kind = "portal" if user.rol == "cliente" else "interno"
-    token = _serializer().dumps({"u": user.usuario, "k": kind})
-    return token, MAX_AGE_PORTAL if kind == "portal" else MAX_AGE_INTERNO
+def _ser_cliente() -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(config.settings.secreto_clientes, salt="tb-cli-v4")
+
+
+def make_session_cookie(user: Usuario, pendientes: list[str] | tuple[str, ...] = ()) -> tuple[str, str, int]:
+    """(nombre de cookie, token, max_age). Equipo: `tb_sess`; clientes: `tb_cli`."""
+    if user.rol == "cliente":
+        return COOKIE_CLIENTE, _ser_cliente().dumps({"u": user.usuario, "k": "cliente"}), MAX_AGE_PORTAL
+    ahora = int(time.time())
+    datos = {"u": user.usuario, "r": user.rol, "i": ahora, "a": ahora, "p": list(pendientes)}
+    return COOKIE_EQUIPO, _ser_equipo().dumps(datos), MAX_AGE_INTERNO
+
+
+def renovar_token(datos: dict) -> str:
+    return _ser_equipo().dumps({**datos, "a": int(time.time())})
+
+
+def leer_sesion_equipo(token: str | None) -> dict | None:
+    """Datos de la sesión de equipo si es válida: firma, 12 h desde la última actividad y, para G y A,
+    menos de 30 min de inactividad."""
+    if not token:
+        return None
+    try:
+        datos = _ser_equipo().loads(token, max_age=MAX_AGE_INTERNO)
+    except (BadSignature, SignatureExpired):
+        return None
+    if not isinstance(datos, dict) or "u" not in datos:
+        return None
+    if datos.get("r") in ROLES_CON_INACTIVIDAD and time.time() - float(datos.get("a", 0)) > INACTIVIDAD_MAX:
+        return None
+    return datos
+
+
+def leer_sesion_cliente(token: str | None) -> dict | None:
+    if not token:
+        return None
+    try:
+        datos = _ser_cliente().loads(token, max_age=MAX_AGE_PORTAL)
+    except (BadSignature, SignatureExpired):
+        return None
+    return datos if isinstance(datos, dict) and datos.get("k") == "cliente" else None
 
 
 def read_session_cookie(token: str | None) -> str | None:
-    if not token:
-        return None
-    s = _serializer()
-    try:
-        data = s.loads(token, max_age=MAX_AGE_PORTAL)
-    except (BadSignature, SignatureExpired):
-        return None
-    if data.get("k") == "interno":
-        try:
-            s.loads(token, max_age=MAX_AGE_INTERNO)
-        except (BadSignature, SignatureExpired):
-            return None
-    return data.get("u")
+    """Compatibilidad: usuario de una cookie de equipo válida."""
+    d = leer_sesion_equipo(token)
+    return d.get("u") if d else None
 
 
 @dataclass
@@ -128,21 +161,54 @@ class SinPermiso(Exception):
         self.path = path
 
 
+class CompletarCuenta(Exception):
+    """La sesión tiene pasos pendientes (cambiar la contraseña temporal o activar el doble factor)."""
+
+    def __init__(self, destino: str):
+        super().__init__(destino)
+        self.destino = destino
+
+
+def _activo(u: Usuario | None) -> bool:
+    return u is not None and getattr(u, "activo", True) is not False
+
+
 def current_user(request: Request, session: Session = Depends(get_session)) -> Usuario | None:
-    username = read_session_cookie(request.cookies.get(COOKIE_NAME))
-    if not username:
-        return None
-    return session.get(Usuario, username)
+    """Usuario de la sesión: la cookie de equipo solo abre roles de equipo y la de cliente solo al cliente."""
+    d = leer_sesion_equipo(request.cookies.get(COOKIE_EQUIPO))
+    if d:
+        u = session.get(Usuario, d["u"])
+        if _activo(u) and u.rol != "cliente":
+            request.state.sesion = d
+            return u
+    d = leer_sesion_cliente(request.cookies.get(COOKIE_CLIENTE))
+    if d:
+        u = session.get(Usuario, d["u"])
+        if _activo(u) and u.rol == "cliente":
+            return u
+    return None
+
+
+PENDIENTE_DESTINO = {"clave": "/cuenta/seguridad?paso=clave", "2fa": "/cuenta/seguridad?paso=activar"}
 
 
 def require_roles(*roles: str):
-    """Dependencia: exige sesión y uno de los roles indicados (si no, 403)."""
+    """Dependencia: exige sesión y uno de los roles indicados.
+
+    Sin sesión del tipo adecuado → `LoginRequired` (404 neutro en el panel, área de clientes en el portal);
+    con sesión de equipo y rol sin permiso → `SinPermiso` (pantalla 403 dentro del armazón).
+    """
 
     allowed = set(roles)
 
     def dependency(request: Request, user: Usuario | None = Depends(current_user)) -> Usuario:
-        if user is None:
-            raise LoginRequired(portal=request.url.path.startswith("/portal"))
+        es_portal = allowed == {"cliente"}
+        if user is None or (user.rol == "cliente" and "cliente" not in allowed):
+            raise LoginRequired(portal=es_portal)
+        sesion = getattr(request.state, "sesion", None) or {}
+        pendientes = [p for p in sesion.get("p", []) if p in PENDIENTE_DESTINO]
+        if pendientes and not request.url.path.startswith("/cuenta/seguridad"):
+            raise CompletarCuenta(PENDIENTE_DESTINO[pendientes[0]])
         if user.rol not in allowed:
             request.state.user = user
             raise SinPermiso(user, [r for r in permisos.TODOS if r in allowed], request.url.path)

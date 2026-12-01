@@ -1,0 +1,49 @@
+{% extends "interno/base.html" %}
+{% block content %}
+<div class="cabecera-pagina"><div><h1>Usuarios</h1><p>Alta, baja lógica (nunca se borra), rol, contraseña temporal y doble factor del equipo.</p></div></div>
+{% if temporal %}<div class="aviso ok" role="status">Contraseña temporal para <strong>{{ para }}</strong>: <code>{{ temporal }}</code>. Se pedirá cambiarla al entrar. No se volverá a mostrar.</div>{% endif %}
+<div class="bloque">
+  <h2>Equipo</h2>
+  <div class="tabla-scroll">
+  <table class="ordenable tarjetas">
+    <thead><tr><th data-orden="texto">Nombre</th><th data-orden="texto">Usuario</th><th data-orden="texto">Rol</th><th data-orden="texto">Estado</th><th data-orden="texto">Doble factor</th><th data-orden="texto" data-prioridad="3">Último acceso</th><th>Acciones</th></tr></thead>
+    <tbody>
+    {% for u in usuarios %}
+      <tr>
+        <td data-label="Nombre">{{ u.nombre }}</td>
+        <td data-label="Usuario"><code>{{ u.usuario }}</code></td>
+        <td data-label="Rol">
+          <form method="post" action="/ajustes/usuarios/{{ u.usuario }}/rol" class="form-rol">
+            <select name="rol" aria-label="Rol de {{ u.usuario }}" data-autoenvio>
+              {% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == u.rol else '' }}>{{ ROL_NOMBRE[r] }}</option>{% endfor %}
+            </select>
+          </form>
+        </td>
+        <td data-label="Estado">{% if u.activo %}<span class="insignia ok">Activo</span>{% else %}<span class="insignia error">De baja</span>{% endif %}{% if u.debe_cambiar_clave %} <span class="insignia aviso">Clave temporal</span>{% endif %}</td>
+        <td data-label="Doble factor">{{ 'Sí' if u.totp_activo else 'No' }}</td>
+        <td data-label="Último acceso" data-prioridad="3">{{ u.ultimo_acceso.strftime('%d/%m/%Y %H:%M') if u.ultimo_acceso else '—' }}</td>
+        <td data-label="Acciones">
+          <div class="acciones" style="margin:0">
+            <form method="post" action="/ajustes/usuarios/{{ u.usuario }}/clave" data-confirm="¿Crear una contraseña temporal para {{ u.usuario }}?"><button class="gris" type="submit">Restablecer contraseña</button></form>
+            {% if u.totp_activo %}<form method="post" action="/ajustes/usuarios/{{ u.usuario }}/2fa" data-confirm="¿Restablecer el doble factor de {{ u.usuario }}?"><button class="gris" type="submit">Restablecer doble factor</button></form>{% endif %}
+            {% if u.activo %}<form method="post" action="/ajustes/usuarios/{{ u.usuario }}/baja" data-confirm="¿Dar de baja a {{ u.usuario }}? No podrá entrar; sus datos se conservan."><button class="rojo" type="submit">Dar de baja</button></form>
+            {% else %}<form method="post" action="/ajustes/usuarios/{{ u.usuario }}/reactivar"><button class="gris" type="submit">Reactivar</button></form>{% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<div class="bloque">
+  <h2>Nueva persona</h2>
+  <form method="post" action="/ajustes/usuarios" class="form-row">
+    <div><label for="n-usuario">Usuario</label><input id="n-usuario" name="usuario" required maxlength="32" autocapitalize="none"></div>
+    <div><label for="n-nombre">Nombre</label><input id="n-nombre" name="nombre" required></div>
+    <div><label for="n-rol">Rol</label><select id="n-rol" name="rol">{% for r in roles %}<option value="{{ r }}">{{ ROL_NOMBRE[r] }}</option>{% endfor %}</select></div>
+    <div><label for="n-clave">Contraseña (vacía = se genera una temporal)</label><input id="n-clave" name="clave" type="password" minlength="{{ min_clave }}" autocomplete="new-password"></div>
+    <div><button type="submit">Dar de alta</button></div>
+  </form>
+</div>
+{% endblock %}
