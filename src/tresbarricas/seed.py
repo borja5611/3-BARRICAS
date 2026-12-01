@@ -210,7 +210,14 @@ def load_masters(session: Session, solo: set[str] | None = None) -> dict[str, in
 
 def seed(reset: bool = False) -> dict[str, int]:
     if reset:
-        db.drop_all()
+        # v4 (2.3): la base vieja se aparta a data/copias/ antes de recrearla; nunca se borra.
+        from . import config, copias
+
+        db.get_engine().dispose()
+        copia, renombrada = copias.retirar_base("seed", copias.ruta_de_url(config.settings.db_url))
+        db.configure()
+        if copia is not None and not renombrada:
+            db.drop_all()
     db.create_all()
     with db.session_scope() as session:
         counts = load_masters(session)

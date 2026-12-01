@@ -5,10 +5,15 @@ Uso: python tasks.py <comando> [opciones]
 v2: install | seed | demo-data | run | test | demo   (seed, demo-data y demo trabajan sobre la base v2)
 v3: datos-mapa | datos-trafico [--meses N] | datos-zbe | datos-voz | datos-leaflet
     mundo-v3 | demo-v3 | organizar | entrenar --horas N [--reanudar] [--nucleos N] | captar
+v4: copia-seguridad | copias
+
+Los comandos que recrean bases, descargan datos o consumen muchos recursos se niegan a ejecutar si hay un
+entrenamiento en marcha (salida con código 2). `--forzar` lo salta tras escribir SI.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import subprocess
 import sys
@@ -16,6 +21,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 PY = sys.executable
+
+
+def _modulo(nombre: str):
+    """Carga un módulo de solo biblioteca estándar del paquete sin importar el paquete (antes de `install`)."""
+    ruta = ROOT / "src" / "tresbarricas" / f"{nombre}.py"
+    spec = importlib.util.spec_from_file_location(f"_tb_{nombre}", ruta)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def _run(*args: str, env: dict[str, str] | None = None) -> None:
@@ -65,6 +80,22 @@ def _cli(nombre: str):
     return comando
 
 
+def copia_seguridad(args: list[str]) -> None:
+    _run("-m", "tresbarricas.copias", *(args or ["manual"]))
+
+
+def copias(_: list[str]) -> None:
+    _run("-m", "tresbarricas.copias", "listar")
+
+
+def entrenar(args: list[str]) -> None:
+    info = _modulo("bloqueo").entrenamiento_activo()
+    if info is not None:
+        print(f"Ya hay un entrenamiento en marcha (PID {info.pid}). No se lanza otro.", flush=True)
+        raise SystemExit(2)
+    _run("-m", "tresbarricas.cli_v3", "entrenar", *args)
+
+
 def demo_v3(args: list[str]) -> None:
     _run("-m", "tresbarricas.cli_v3", "demo-v3", *args)
     run([])
@@ -85,8 +116,10 @@ COMMANDS = {
     "mundo-v3": _cli("mundo-v3"),
     "demo-v3": demo_v3,
     "organizar": _cli("organizar"),
-    "entrenar": _cli("entrenar"),
+    "entrenar": entrenar,
     "captar": _cli("captar"),
+    "copia-seguridad": copia_seguridad,
+    "copias": copias,
 }
 
 
@@ -94,12 +127,17 @@ def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[1] not in COMMANDS:
         print("Uso: python tasks.py <" + "|".join(COMMANDS) + "> [opciones]")
         return 2
+    puede, resto = _modulo("bloqueo").comprobar_comando(argv[1], argv[2:])
+    if not puede:
+        return 2
     try:
-        COMMANDS[argv[1]](argv[2:])
+        COMMANDS[argv[1]](resto)
     except subprocess.CalledProcessError as exc:
         return exc.returncode or 1
     except KeyboardInterrupt:
         return 130
+    except SystemExit as exc:
+        return int(exc.code or 0)
     return 0
 
 

@@ -49,6 +49,12 @@ class Settings:
     retencion_audio_dias: int = 30
     webhook_token: str = ""
     google_maps_key: str = ""
+    # v4
+    secreto_clientes: str = ""
+    secreto_enlaces: str = ""
+    modo: str = "demo"
+    url_visor: str = ""
+    portal_cliente: bool = True
 
     @property
     def seed_dir(self) -> Path:
@@ -97,11 +103,14 @@ def load_settings() -> Settings:
     mundo = (env.get("BARRICAS_MUNDO", "v3") or "v3").lower()
     fichero_db = "tresbarricas_v3.sqlite3" if mundo == "v3" else "tresbarricas.sqlite3"
     db_url = env.get("BARRICAS_DB_URL") or f"sqlite:///{(data_dir / fichero_db).as_posix()}"
+    from . import secretos
+
+    sec = secretos.cargar(data_dir)
     return Settings(
         ai_provider=env.get("BARRICAS_AI_PROVIDER", "mock") or "mock",
         anthropic_api_key=env.get("ANTHROPIC_API_KEY", ""),
         anthropic_model=env.get("BARRICAS_ANTHROPIC_MODEL", "claude-haiku-5-5") or "claude-haiku-5-5",
-        secret_key=env.get("BARRICAS_SECRET_KEY", "cambia-esto-en-local") or "cambia-esto-en-local",
+        secret_key=sec["secret_key"],
         sampling_rate=float(env.get("BARRICAS_SAMPLING_RATE", "0.10") or 0.10),
         confidence_threshold=float(env.get("BARRICAS_CONFIDENCE_THRESHOLD", "0.80") or 0.80),
         notify_provider=env.get("BARRICAS_NOTIFY_PROVIDER", "outbox") or "outbox",
@@ -116,6 +125,11 @@ def load_settings() -> Settings:
         retencion_audio_dias=int(env.get("BARRICAS_RETENCION_AUDIO_DIAS", "30") or 30),
         webhook_token=env.get("BARRICAS_WEBHOOK_TOKEN", "") or "",
         google_maps_key=env.get("BARRICAS_GOOGLE_MAPS_KEY", "") or "",
+        secreto_clientes=sec["secreto_clientes"],
+        secreto_enlaces=sec["secreto_enlaces"],
+        modo=(env.get("BARRICAS_MODO", "demo") or "demo").lower(),
+        url_visor=(env.get("BARRICAS_URL_VISOR", "") or "").rstrip("/"),
+        portal_cliente=(env.get("BARRICAS_PORTAL_CLIENTE", "1") or "1") not in {"0", "no", "false"},
     )
 
 

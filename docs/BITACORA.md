@@ -133,3 +133,9 @@ Un desvío de 8 min es el mínimo posible (sin conducción extra: 2 min de aparc
 5. **Entrenador:** procesos limitados por la memoria libre (~400 MB por proceso), un único grupo de procesos por ciclo y opción `--sin-red`; supuesto de 10 € por caja fuera de 30–35 en el recocido.
 6. **Mundo v3:** la cartera de mañana refleja los pedidos recibidos hasta las 16:00 de «hoy»; los clientes de Centro (ZBE) no entran en la historia de FB; tipos de cliente por mayor resto; acceso «peatonal» en Centro y 20 % de «escaleras» en el resto (supuesto).
 7. **Tests v2 ajustados:** el de «sin clientes HTTP» admite `descargas.py` y `geo/providers.py` con import perezoso; el de «sin geolocation» excluye `static/vendor/` (Leaflet trae `map.locate`, que no se usa); los de rutas v2 usan `/v2/rutas/…`.
+
+## Bitácora v4 (panel, QR del conductor, replay y motor reparado)
+
+| Fecha | Fase | Qué se hizo | Tests |
+|---|---|---|---|
+| 2026-12-01 | H0 | Sin entrenamiento en marcha al empezar (no existe `entrenando.json` ni proceso `entrenar`). `bloqueo.py` (PID vivo con `OpenProcess`/`GetExitCodeProcess` o `os.kill`, línea de comandos con CIM o `/proc`): `tasks.py` se niega con código 2 en `seed`, `mundo-v3`, `demo-v3`, `demo-v4`, `datos-*`, `captar`, `install`, `test`, `regenerar-tramos-sinteticos` y `demo`; `--forzar` pide escribir SI; `entrenar` no arranca si hay otro. `copias.py`: copia con la API de backup de `sqlite3` (y del motor si toca) a `data/copias/`; `seed`, `mundo-v3` y `demo-v3` apartan la base vieja renombrándola (o copiándola si está abierta) en vez de borrarla; `copia-seguridad` y `copias`. Secretos en `data/secretos.json`. Mapa: causa raíz en `docs/DIAGNOSTICO_v4.md` (vista no fijada antes de la primera capa vectorial → `TypeError` en Leaflet) y prueba en navegador real | 232 passed |

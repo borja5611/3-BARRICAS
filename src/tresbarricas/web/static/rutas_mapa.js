@@ -9,6 +9,10 @@
 
   var map = L.map("mapa", { zoomControl: !pantalla, attributionControl: true });
   map.attributionControl.setPrefix(false);
+  /* v4 · H0: la vista se fija ANTES de añadir capas vectoriales. Sin vista, Leaflet aplaza las capas al
+     evento «load» y, al añadir los polígonos de la ZBE, su renderizador SVG aún no tiene límites
+     (TypeError en _clipPoints): el script se cortaba antes de dibujar la ruta, las paradas y la furgoneta. */
+  map.setView([40.5, -3.6], 10);
   var teselas = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "© colaboradores de OpenStreetMap"

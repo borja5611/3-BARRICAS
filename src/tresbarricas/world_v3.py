@@ -18,6 +18,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import numpy as np
 from sqlalchemy import select
@@ -648,17 +649,30 @@ def generar(session: Session, g=None, semanas: int = SEMANAS, semilla: int = SEM
     }
 
 
-def preparar_base(reset: bool = True) -> None:
-    db.configure(config.settings.db_url)
+def preparar_base(reset: bool = True, motivo: str = "mundo-v3") -> Path | None:
+    """Prepara la base v3. Con `reset`, la base vieja se aparta antes a `data/copias/` (v4 2.3): nunca se borra."""
+    from . import copias
+
+    copia = None
     if reset:
-        db.drop_all()
+        db.configure(config.settings.db_url)
+        db.get_engine().dispose()
+        copia, renombrada = copias.retirar_base(motivo, copias.ruta_de_url(config.settings.db_url))
+        db.configure(config.settings.db_url)
+        if copia is not None:
+            print(f"Copia de la base anterior: {copia}", flush=True)
+        if copia is not None and not renombrada:
+            db.drop_all()
+    else:
+        db.configure(config.settings.db_url)
     db.create_all()
+    return copia
 
 
-def main_cli(reset: bool = True, semanas: int = SEMANAS) -> dict:
+def main_cli(reset: bool = True, semanas: int = SEMANAS, motivo: str = "mundo-v3") -> dict:
     t0 = _time.time()
     print(f"Base del mundo v3: {config.settings.db_url}", flush=True)
-    preparar_base(reset)
+    preparar_base(reset, motivo)
     g = grafo_de_trabajo()
     with db.session_scope() as s:
         res = generar(s, g, semanas=semanas, progreso=True)
@@ -671,7 +685,7 @@ def demo_v3() -> dict:
     from .calls import demo as llamadas_demo
     from .routing_v3 import organizer
 
-    res = main_cli(reset=True)
+    res = main_cli(reset=True, motivo="demo-v3")
     with db.session_scope() as s:
         r = organizer.organizar(s, organizer.dia_objetivo(), "sistema")
     print(f"Plan de mañana ({r.fecha:%d/%m/%Y}): {r.planes} · llamar a {len(r.llamar)} clientes", flush=True)

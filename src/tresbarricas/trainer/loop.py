@@ -126,6 +126,12 @@ def estado_entrenador() -> dict:
 
 
 def entrenar(horas: float, reanudar: bool = False, nucleos: int = 0, cfg: etapas.ConfigEntreno | None = None, red: bool = True, max_ciclos: int | None = None) -> dict:
+    from .. import bloqueo
+
+    otro = bloqueo.entrenamiento_activo(excluir_pid=os.getpid())
+    if otro is not None:
+        print(f"Ya hay un entrenamiento en marcha (PID {otro.pid}). No se lanza otro.", flush=True)
+        raise SystemExit(2)
     cfg = cfg or etapas.ConfigEntreno()
     pedidos = nucleos or max(1, (os.cpu_count() or 2) - 1)
     nucleos = limitar_por_memoria(pedidos)

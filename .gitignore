@@ -13,3 +13,10 @@ data/osm/
 data/motor/
 data/modelos/
 data/llamadas/
+# v4: copias de seguridad, secretos, acceso y túnel (nunca al repositorio)
+data/copias/
+data/secretos.json
+data/acceso.json
+data/acceso.txt
+data/tunel.json
+dist/
