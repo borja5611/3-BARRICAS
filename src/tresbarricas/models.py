@@ -159,6 +159,10 @@ class Vehiculo(Base):
     jornada_fin: Mapped[str] = mapped_column(String(5))
     hipotetico: Mapped[bool] = mapped_column(Boolean, default=False)
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    # v4 (H8, 10.6): documentación del vehículo (sin métricas por conductor)
+    matricula: Mapped[str] = mapped_column(String(16), default="", server_default="")
+    itv_hasta: Mapped[date | None] = mapped_column(Date, nullable=True)
+    seguro_hasta: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class Parametro(Base):
@@ -701,3 +705,15 @@ class PosicionGps(Base):
     precision_m: Mapped[float | None] = mapped_column(Float, nullable=True)
     velocidad_kmh: Mapped[float | None] = mapped_column(Float, nullable=True)
     rumbo: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class CargaParada(Base):
+    """Casilla «cargado» de cada parada en la preparación de la carga (10.4)."""
+
+    __tablename__ = "carga_parada"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plan_v3.id"), index=True)
+    parada_id: Mapped[int] = mapped_column(ForeignKey("parada_v3.id"), unique=True)
+    cargado_ts: Mapped[datetime] = mapped_column(DateTime)
+    usuario: Mapped[str] = mapped_column(String(32))
+    anulado_ts: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # desmarcada (no se borra)

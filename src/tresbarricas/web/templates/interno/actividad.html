@@ -6,8 +6,10 @@
 <form method="get" action="/actividad" class="form-row card">
   <div><label for="usuario">Usuario</label><select id="usuario" name="usuario"><option value="">Todos</option>{% for u in usuarios %}<option {{ 'selected' if f_usuario == u else '' }}>{{ u }}</option>{% endfor %}</select></div>
   <div><label for="accion">Acción contiene</label><input id="accion" name="accion" value="{{ f_accion }}"></div>
+  <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="{{ request.query_params.get('desde', '') }}"></div>
+  <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="{{ request.query_params.get('hasta', '') }}"></div>
   <div><button type="submit">Filtrar</button></div>
-  <div><a class="btn sec" href="/actividad.csv?usuario={{ f_usuario }}&accion={{ f_accion }}">Exportar CSV</a></div>
+  <div><a class="btn sec" href="/actividad.csv?usuario={{ f_usuario }}&accion={{ f_accion }}&desde={{ request.query_params.get('desde', '') }}&hasta={{ request.query_params.get('hasta', '') }}">Exportar CSV</a></div>
 </form>
 <div class="tabla-scroll">
 <table>
@@ -23,9 +25,9 @@
 </div>
 {% if paginas > 1 %}
 <div class="paginacion">
-  {% if pagina > 1 %}<a class="btn gris" href="?usuario={{ f_usuario }}&accion={{ f_accion }}&pagina={{ pagina - 1 }}">Anterior</a>{% endif %}
+  {% if pagina > 1 %}<a class="btn gris" href="?usuario={{ f_usuario }}&accion={{ f_accion }}&desde={{ request.query_params.get('desde', '') }}&hasta={{ request.query_params.get('hasta', '') }}&pagina={{ pagina - 1 }}">Anterior</a>{% endif %}
   <span>Página {{ pagina }} de {{ paginas }}</span>
-  {% if pagina < paginas %}<a class="btn gris" href="?usuario={{ f_usuario }}&accion={{ f_accion }}&pagina={{ pagina + 1 }}">Siguiente</a>{% endif %}
+  {% if pagina < paginas %}<a class="btn gris" href="?usuario={{ f_usuario }}&accion={{ f_accion }}&desde={{ request.query_params.get('desde', '') }}&hasta={{ request.query_params.get('hasta', '') }}&pagina={{ pagina + 1 }}">Siguiente</a>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

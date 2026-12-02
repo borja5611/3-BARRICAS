@@ -1,0 +1,65 @@
+{% extends "interno/base.html" %}
+{% block title %}Preparación y carga · {{ fecha|fecha }}{% endblock %}
+{% block head %}
+<style>
+  .carga-ruta { margin-bottom: var(--espacio-5); }
+  .carga-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  .carga-lista li { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 8px 10px; }
+  .carga-lista li.hecha { background: #ecf6ef; border-color: var(--verde); }
+  .carga-pos { font-size: 1.4rem; font-weight: 800; text-align: center; color: var(--vino); }
+  .carga-lista form { margin: 0; }
+  .carga-lista button { min-height: 52px; min-width: 120px; font-size: 1rem; }
+  .barra-progreso { height: 12px; background: var(--vino-suave); border-radius: 6px; overflow: hidden; margin: 6px 0 10px; }
+  .barra-progreso span { display: block; height: 100%; background: var(--verde); }
+  .extremo { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--secundario); text-align: center; margin: 6px 0; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="cabecera-pagina">
+  <div><h1>Preparación y carga</h1><p>{{ fecha|fecha_larga }} · orden de carga inverso al de reparto: lo último que se entrega entra primero.</p></div>
+  <form method="get" action="/almacen/carga" class="filtros acciones"><label class="sr-only" for="f">Fecha</label><input id="f" type="date" name="fecha" value="{{ fecha.isoformat() }}" style="width:auto"></form>
+</div>
+{% if not rutas %}
+<div class="vacio"><strong>No hay rutas aprobadas para este día.</strong>Se aprueban en el <a href="/rutas/planificar?fecha={{ fecha.isoformat() }}">planificador</a>.</div>
+{% endif %}
+<div class="rejilla">
+{% for c in rutas %}
+<section class="bloque carga-ruta" id="ruta-{{ c.plan.ruta_codigo }}">
+  <h2><span>{{ c.plan.ruta_codigo }} · {{ c.out.vehiculo_nombre }}</span><span class="badge {{ c.plan.estado|badge }}">{{ 'en ruta' if c.plan.estado == 'en_curso' else c.plan.estado }}</span></h2>
+  <p class="muted">{{ c.out.kpis.paradas }} paradas · {{ c.out.kpis.cajas }} cajas · salida prevista {{ c.out.salida }}{% if c.salida %} · <strong>salió a las {{ c.salida.strftime('%H:%M') }}</strong>{% endif %}</p>
+  <div class="barra-progreso" role="progressbar" aria-valuemin="0" aria-valuemax="{{ c.total }}" aria-valuenow="{{ c.cargadas }}" aria-label="Paradas cargadas"><span style="width:{{ (100 * c.cargadas / c.total)|round|int if c.total else 0 }}%"></span></div>
+  <p><strong>{{ c.cargadas }} de {{ c.total }}</strong> paradas cargadas</p>
+  <p class="extremo">Fondo de la furgoneta</p>
+  <ol class="carga-lista">
+    {% for f in c.filas %}
+    <li class="{{ 'hecha' if f.cargada else '' }}">
+      <span class="carga-pos" aria-label="Posición de carga {{ f.posicion }}">{{ f.posicion }}</span>
+      <span><strong>Parada {{ f.pv.orden }} · {{ f.nombre }}</strong><br><small>{{ f.pv.cajas }} cajas: {% for n, d in f.lineas %}{{ n }} × {{ d }}{% if not loop.last %} · {% endif %}{% endfor %}</small></span>
+      {% if puede %}
+      <form method="post" action="/almacen/carga/{{ c.plan.id }}/parada/{{ f.pv.id }}"><input type="hidden" name="cargada" value="{{ '0' if f.cargada else '1' }}">
+        <button type="submit" class="{{ 'gris' if f.cargada else 'verde' }}" aria-pressed="{{ 'true' if f.cargada else 'false' }}">{{ '✓ Cargada' if f.cargada else 'Cargar' }}</button></form>
+      {% else %}<span>{{ '✓' if f.cargada else '—' }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="extremo">Puerta</p>
+  <div class="acciones">
+    <a class="btn gris" href="/almacen/carga/{{ c.plan.id }}/etiquetas">Etiquetas (A4, 8 por hoja)</a>
+    <a class="btn gris" href="/rutas/hoja/{{ c.plan.id }}">Hoja impresa</a>
+    {% if puede and not c.salida %}
+    <form method="post" action="/almacen/carga/{{ c.plan.id }}/salida" {% if not c.todo %}data-confirm="Faltan {{ c.total - c.cargadas }} paradas por marcar como cargadas. ¿Marcar la salida igualmente?"{% endif %}>
+      {% if not c.todo %}<input type="hidden" name="forzar" value="1">{% endif %}
+      <button type="submit">Salida de ruta</button></form>
+    {% endif %}
+  </div>
+</section>
+{% endfor %}
+</div>
+{% if preparacion %}
+<section class="bloque">
+  <h2>Lista de preparación del día (por bodega y artículo)</h2>
+  <table class="tarjetas ordenable"><thead><tr><th data-orden="texto">Bodega</th><th data-orden="texto">Artículo</th><th class="num" data-orden="num">Cajas</th></tr></thead>
+    <tbody>{% for x in preparacion %}<tr><td data-label="Bodega">{{ x.bodega }}</td><td data-label="Artículo">{{ x.articulo }} · {{ x.denominacion }}</td><td data-label="Cajas" class="num">{{ x.cajas }}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+{% endblock %}

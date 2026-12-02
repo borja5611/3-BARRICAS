@@ -9,7 +9,7 @@
         t.setAttribute("aria-selected", sel ? "true" : "false"); t.tabIndex = sel ? 0 : -1;
         if (panel) { panel.classList.toggle("panel-oculto", !sel); }
       });
-      var u = new URL(location.href); u.searchParams.set("pestana", tab.id === "tab-capas" ? "capas" : "simulacion"); history.replaceState(null, "", u.toString());
+      var u = new URL(location.href); u.searchParams.set("pestana", tab.getAttribute("data-pestana") || (tab.id === "tab-capas" ? "capas" : "simulacion")); history.replaceState(null, "", u.toString());
       setTimeout(function () {
         if (tab.id === "tab-capas" && window.tbMapaCapas) {
           window.tbMapaCapas.map.invalidateSize();

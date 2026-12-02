@@ -1,0 +1,16 @@
+<div class="cajon-pedido">
+  <p><span class="badge {{ p.estado|badge }}">{{ p.estado|estado }}</span>{% if p.urgente %} <span class="insignia error">urgente</span>{% endif %}</p>
+  <dl class="vivo-datos" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+    <div><dt>Cliente</dt><dd><a href="/clientes-360/{{ p.cliente_codigo }}">{{ p.cliente_codigo }} · {{ p.cliente.nombre }}</a></dd></div>
+    <div><dt>Entrega</dt><dd>{{ p.fecha_entrega|fecha }}</dd></div>
+    <div><dt>Ruta</dt><dd>{{ ruta or '—' }}{% if pv %} · parada {{ pv.orden }} ({{ pv.estado|replace('_', ' ') }}){% endif %}</dd></div>
+    <div><dt>Origen</dt><dd>{{ origen }}{% if llamada_id %} · <a href="/llamadas/{{ llamada_id }}">escuchar la llamada</a>{% endif %}</dd></div>
+  </dl>
+  <h3>Líneas</h3>
+  <table><tbody>{% for lp in p.lineas %}<tr><td>{{ lp.bultos }} ×</td><td>{{ lp.articulo.denominacion }}</td></tr>{% endfor %}</tbody></table>
+  <p><strong>{{ p.total_cajas }} cajas</strong> · {{ p.importe_base|eur }} (importe base)</p>
+  {% if incidencias %}<h3>Incidencias</h3><ul>{% for i in incidencias %}<li><span class="badge {{ i.estado|badge }}">{{ i.estado }}</span> {{ i.mensaje }}</li>{% endfor %}</ul>{% endif %}
+  <h3>Historial</h3>
+  <ul class="timeline">{% for a in historial %}<li class="hecho">{{ a.fecha|fecha_hora }} · {{ a.usuario }} · {{ a.accion|replace('_', ' ') }}</li>{% else %}<li>Sin cambios registrados.</li>{% endfor %}</ul>
+  <p><a class="btn gris" href="/pedidos/{{ p.numero }}">Abrir la ficha completa</a></p>
+</div>

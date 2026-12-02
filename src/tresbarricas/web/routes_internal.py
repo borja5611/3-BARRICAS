@@ -56,6 +56,12 @@ def _estado_planes_v3(session: Session, fecha) -> str:
 
 @router.get("/inicio")
 def inicio(request: Request, user: Usuario = Depends(auth.require_route("/inicio")), session: Session = Depends(get_session)):
+    """Inicio de la v2/v3. En la v4 lo tapa el Centro de mando (routes_v4_inicio), que reutiliza sus tarjetas."""
+    tarjetas, manana = tarjetas_inicio(session, user)
+    return render(request, "interno/inicio.html", tarjetas=tarjetas, manana=manana)
+
+
+def tarjetas_inicio(session: Session, user: Usuario):
     hoy = config.today()
     manana = plan_dia.manana()
     plan = plan_dia.plan_de(session, manana)
@@ -113,7 +119,7 @@ def inicio(request: Request, user: Usuario = Depends(auth.require_route("/inicio
     for t in tarjetas:
         base = t["href"].split("?")[0]
         t["enlace"] = base in permitidas or base.rsplit("/", 1)[0] in permitidas
-    return render(request, "interno/inicio.html", tarjetas=tarjetas, manana=manana)
+    return tarjetas, manana
 
 
 # ---------------------------------------------------------------------------
@@ -331,12 +337,23 @@ async def editar(
 # ---------------------------------------------------------------------------
 
 
-def _actividad_query(usuario: str, accion: str):
+def _actividad_query(usuario: str, accion: str, desde: str = "", hasta: str = ""):
+    from datetime import date as _date
+    from datetime import datetime as _dt
+    from datetime import time as _time
+
     q = select(RegistroActividad)
     if usuario:
         q = q.where(RegistroActividad.usuario == usuario)
     if accion:
         q = q.where(RegistroActividad.accion.like(f"%{accion}%"))
+    try:
+        if desde:
+            q = q.where(RegistroActividad.fecha >= _dt.combine(_date.fromisoformat(desde), _time.min))
+        if hasta:
+            q = q.where(RegistroActividad.fecha <= _dt.combine(_date.fromisoformat(hasta), _time.max))
+    except ValueError:
+        pass
     return q
 
 
@@ -345,11 +362,14 @@ def actividad(
     request: Request,
     usuario: str = "",
     accion: str = "",
+    desde: str = "",
+    hasta: str = "",
     pagina: int = 1,
     user: Usuario = Depends(auth.require_route("/actividad")),
     session: Session = Depends(get_session),
 ):
-    q = _actividad_query(usuario, accion)
+    q = _actividad_query(usuario, accion, desde, hasta)
+    request.state.filtro_fechas = (desde, hasta)
     total = session.scalar(select(func.count()).select_from(q.subquery()))
     pagina = max(1, pagina)
     filas = session.scalars(q.order_by(RegistroActividad.id.desc()).offset((pagina - 1) * utils.PAGE_SIZE).limit(utils.PAGE_SIZE)).all()
@@ -368,11 +388,11 @@ def actividad(
 
 
 @router.get("/actividad.csv")
-def actividad_csv(usuario: str = "", accion: str = "", user: Usuario = Depends(auth.require_route("/actividad")), session: Session = Depends(get_session)):
+def actividad_csv(usuario: str = "", accion: str = "", desde: str = "", hasta: str = "", user: Usuario = Depends(auth.require_route("/actividad")), session: Session = Depends(get_session)):
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
     w.writerow(["id", "fecha", "usuario", "accion", "objeto", "detalle"])
-    for r in session.scalars(_actividad_query(usuario, accion).order_by(RegistroActividad.id)):
+    for r in session.scalars(_actividad_query(usuario, accion, desde, hasta).order_by(RegistroActividad.id)):
         w.writerow([r.id, r.fecha.isoformat(timespec="seconds"), r.usuario, r.accion, r.objeto, r.detalle_json or ""])
     audit.log(session, user.usuario, "exportar", "actividad.csv")
     session.commit()

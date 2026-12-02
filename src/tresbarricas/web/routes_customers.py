@@ -28,19 +28,54 @@ PRIORIDAD = {"alta": 0, "media": 1, "baja": 2}
 
 
 @router.get("/clientes-360")
-def lista(request: Request, solo: str = "", user: Usuario = Depends(requiere), session: Session = Depends(get_session)):
+def lista(request: Request, solo: str = "", ruta: str = "", municipio: str = "", dia: str = "", estado: str = "activo", riesgo: str = "",
+          sin_pedir: str = "", user: Usuario = Depends(requiere), session: Session = Depends(get_session)):
+    from .centro import ciclos
+
     senales = c360.senales_todos(session)
     probs = c360.probabilidades(session)
-    clientes = session.scalars(select(Cliente).where(Cliente.activo.is_(True)).order_by(Cliente.codigo)).all()
+    q = select(Cliente).order_by(Cliente.codigo)
+    if estado == "activo":
+        q = q.where(Cliente.activo.is_(True))
+    elif estado == "baja":
+        q = q.where(Cliente.activo.is_(False))
+    clientes = session.scalars(q).all()
+    zonas = {z.codigo: z.nombre for z in session.scalars(select(Zona))}
+    try:
+        from ..routing_v3 import planes
+
+        rdc = planes.ruta_de_clientes(session)
+    except Exception:  # noqa: BLE001
+        rdc = {}
+    cic = ciclos(session, config.today())
     filas = []
     for c in clientes:
         ss = sorted(senales.get(c.codigo, []), key=lambda s: PRIORIDAD[s.prioridad])
+        dias_c = sorted(zones.dias_cliente(session, c))
+        ci = cic.get(c.codigo, {})
         if solo == "senales" and not ss:
             continue
-        filas.append({"c": c, "senales": ss, "prob": probs.get(c.codigo)})
+        if ruta and rdc.get(c.codigo) != ruta:
+            continue
+        if municipio and zonas.get(c.zona_codigo) != municipio:
+            continue
+        if dia and dia.isdigit() and int(dia) not in dias_c:
+            continue
+        if riesgo == "1" and not any(x.tipo == "riesgo" for x in ss):
+            continue
+        if sin_pedir == "1" and not ci.get("atrasado"):
+            continue
+        filas.append({"c": c, "senales": ss, "prob": probs.get(c.codigo), "ruta": rdc.get(c.codigo, ""), "municipio": zonas.get(c.zona_codigo, ""),
+                      "dias": " ".join(utils.DIAS[d][:2] for d in dias_c), "ciclo": ci})
     filas.sort(key=lambda f: (min((PRIORIDAD[s.prioridad] for s in f["senales"]), default=9), f["c"].codigo))
     m = c360.modelo_abandono(session)
-    return render(request, "interno/clientes.html", filas=filas, solo=solo, modelo=m, texto_modelo=c360.TEXTO_MODELO)
+    puntos = [{"c": f["c"].codigo, "n": f["c"].nombre, "lat": f["c"].lat, "lon": f["c"].lon, "r": bool(f["senales"])} for f in filas]
+    from .templating import json_para_script
+
+    return render(request, "interno/clientes.html", filas=filas, solo=solo, modelo=m, texto_modelo=c360.TEXTO_MODELO,
+                  f={"ruta": ruta, "municipio": municipio, "dia": dia, "estado": estado, "riesgo": riesgo, "sin_pedir": sin_pedir},
+                  rutas=sorted(set(rdc.values())), municipios=sorted(set(zonas[c.zona_codigo] for c in clientes if c.zona_codigo in zonas)),
+                  dias_semana=list(enumerate(utils.DIAS[:5])), puntos_json=json_para_script(puntos))
 
 
 @router.get("/clientes/tareas")
@@ -105,6 +140,17 @@ def ficha(codigo: str, request: Request, user: Usuario = Depends(requiere), sess
     tareas = session.scalars(select(TareaComercial).where(TareaComercial.cliente_codigo == c.codigo).order_by(TareaComercial.id.desc())).all()
     dias = sorted(zones.dias_cliente(session, c))
     prob = c360.probabilidades(session).get(c.codigo)
+    from ..models import Llamada, MensajeEntrante
+    from .centro import ciclos
+
+    ciclo = ciclos(session, hoy).get(c.codigo, {})
+    llamadas = session.scalars(select(Llamada).where(Llamada.telefono == c.telefono_whatsapp).order_by(Llamada.recibida_en.desc()).limit(10)).all()
+    mensajes = session.scalars(select(MensajeEntrante).where(MensajeEntrante.remitente.in_([c.telefono_whatsapp, c.email])).order_by(MensajeEntrante.recibido_en.desc()).limit(5)).all()
+    por_mes: dict[str, int] = {}
+    for p in peds:
+        if p.fecha and p.fecha <= hoy:
+            k = p.fecha.strftime("%Y-%m")
+            por_mes[k] = por_mes.get(k, 0) + p.cajas
     return render(
         request,
         "interno/cliente.html",
@@ -123,6 +169,8 @@ def ficha(codigo: str, request: Request, user: Usuario = Depends(requiere), sess
         prob=prob,
         texto_modelo=c360.TEXTO_MODELO,
         total_26=sum(v for _, v in serie),
+        ciclo=ciclo, llamadas=llamadas, mensajes=mensajes, por_mes=sorted(por_mes.items())[-12:],
+        puede_pedido=user.rol in ("administracion", "gerencia"),
     )
 
 

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Etiquetas · {{ c.plan.ruta_codigo }} · {{ c.plan.fecha|fecha }}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    @page { size: A4; margin: 8mm; }
+    body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: #111; }
+    .nota { padding: 8px 12px; font-size: 14px; } @media print { .nota { display: none; } }
+    .hoja { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: calc((297mm - 16mm) / 4); gap: 0; width: 100%; max-width: 194mm; margin: 0 auto; }
+    .etq { border: 1px dashed #999; padding: 6mm; display: flex; flex-direction: column; justify-content: space-between; break-inside: avoid; }
+    .etq .n { font-size: 72px; font-weight: 900; line-height: 1; }
+    .etq .cli { font-size: 20px; font-weight: 700; }
+    .etq .pie { display: flex; justify-content: space-between; font-size: 18px; }
+    @media screen and (max-width: 600px) { .hoja { grid-template-columns: 1fr; grid-auto-rows: auto; } }
+  </style>
+</head>
+<body>
+<p class="nota">Etiquetas de la ruta {{ c.plan.ruta_codigo }} del {{ c.plan.fecha|fecha_larga }}: 8 por hoja A4. <a href="/almacen/carga?fecha={{ c.plan.fecha.isoformat() }}">Volver</a> · <button type="button" onclick="window.print()">Imprimir</button></p>
+<div class="hoja">
+  {% for f in filas %}
+  <div class="etq"><div class="n">{{ f.pv.orden }}</div><div class="cli">{{ f.nombre }}</div><div class="pie"><span>{{ f.pv.cajas }} cajas</span><span>Ruta {{ c.plan.ruta_codigo }} · {{ c.plan.fecha|fecha }}</span></div></div>
+  {% endfor %}
+</div>
+</body>
+</html>

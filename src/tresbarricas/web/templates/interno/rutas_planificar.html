@@ -1,0 +1,89 @@
+{% extends "interno/base.html" %}
+{% block title %}Planificador · {{ fecha|fecha }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/replay.css">
+<style>
+  .plan-cuerpo { display: grid; gap: var(--espacio-3); grid-template-columns: minmax(0, 1fr); }
+  .plan-mapa { height: 62dvh; min-height: 320px; border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; isolation: isolate; }
+  .plan-columnas { display: grid; gap: var(--espacio-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); align-content: start; }
+  .plan-col { border-top: 4px solid var(--c, var(--vino)); }
+  .plan-col h2 { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .plan-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; font-size: .8rem; margin-bottom: 6px; }
+  .plan-kpis div { background: var(--fondo); border: 1px solid var(--borde); border-radius: 6px; padding: 4px 6px; }
+  .plan-kpis b { display: block; font-size: .95rem; }
+  .plan-kpis .mal { border-color: var(--rojo); background: #fcecea; color: var(--rojo); }
+  .lista-paradas { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; min-height: 40px; }
+  .lista-paradas li { display: flex; gap: 6px; align-items: center; border: 1px solid var(--borde); border-radius: 8px; padding: 4px 6px; background: #fff; cursor: grab; }
+  .lista-paradas li.fuera { border-color: var(--rojo); background: #fff5f4; }
+  .lista-paradas li .txt { flex: 1; min-width: 0; } .lista-paradas li small { display: block; color: var(--secundario); }
+  .lista-paradas li button { min-height: 36px; min-width: 36px; padding: 0 .4rem; }
+  .lista-paradas li select { width: auto; min-height: 36px; padding: .1rem .3rem; font-size: .8rem; }
+  .lista-paradas.sobre { outline: 3px dashed var(--vino); }
+  .num-p { flex: none; width: 26px; height: 26px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: .78rem; background: var(--c, var(--vino)); }
+  .comparativa { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .85rem; }
+  .pestanas-movil { display: none; }
+  @media (min-width: 1024px) { .plan-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); } .plan-mapa { position: sticky; top: 80px; height: calc(100dvh - 140px); } }
+  @media (max-width: 767px) { .pestanas-movil { display: flex; } .plan-cuerpo.ver-paradas .plan-mapa-zona { display: none; } .plan-cuerpo.ver-mapa .plan-columnas { display: none; } .lista-paradas li { cursor: default; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="cabecera-pagina">
+  <div><h1>Planificador de rutas</h1><p>{{ fecha|fecha_larga }} · el motor propone; {{ 'tú decides' if puede else 'gerencia consulta, almacén decide' }}.</p></div>
+  <div class="acciones">
+    <form method="get" action="/rutas/planificar" class="filtros"><label class="sr-only" for="f">Fecha</label><input id="f" type="date" name="fecha" value="{{ fecha.isoformat() }}" style="width:auto"></form>
+    {% if puede %}
+    <form method="post" action="/rutas/planificar/generar" data-confirm="¿Calcular de nuevo los planes en borrador del {{ fecha|fecha }}?"><input type="hidden" name="fecha" value="{{ fecha.isoformat() }}"><button type="submit" class="gris">Generar plan</button></form>
+    {% endif %}
+  </div>
+</div>
+{% if llamar %}<details class="bloque"><summary>Clientes a los que llamar antes de las {{ corte }} ({{ llamar|length }})</summary><ul>{% for a in llamar %}<li>{{ a.nombre }} <small class="muted">{{ a.cliente }} · {{ a.ruta }} · pide el {{ a.probabilidad|pct }} de sus días · {{ a.habitual }}</small> · <a href="tel:{{ a.telefono }}">{{ a.telefono }}</a></li>{% endfor %}</ul></details>{% endif %}
+{% set hay_plan = tarjetas|selectattr('plan')|list %}
+{% if not hay_plan %}
+<div class="vacio"><strong>No hay plan para este día.</strong>{% if puede %}Pulsa «Generar plan» para que el motor proponga las rutas.{% else %}El jefe de almacén lo genera desde aquí.{% endif %}</div>
+{% else %}
+<div class="acciones" id="barra-plan">
+  {% if puede %}
+  <button type="button" class="gris" id="deshacer" disabled>Deshacer</button>
+  <button type="button" class="gris" id="volver">Volver a lo guardado</button>
+  <form method="post" action="/rutas/planificar/guardar" id="form-guardar"><input type="hidden" name="fecha" value="{{ fecha.isoformat() }}"><input type="hidden" name="asignacion" id="asignacion"><button type="submit" id="guardar" disabled>Guardar cambios</button></form>
+  {% endif %}
+  <span id="estado-sim" class="muted" aria-live="polite"></span>
+</div>
+<div class="pestanas pestanas-movil" role="tablist" aria-label="Vista"><button role="tab" aria-selected="true" data-ver="paradas">Paradas</button><button role="tab" aria-selected="false" data-ver="mapa">Mapa</button></div>
+<div class="plan-cuerpo ver-paradas" id="plan-cuerpo">
+  <div class="plan-mapa-zona"><div id="plan-mapa" class="plan-mapa" role="region" aria-label="Mapa de las rutas del día"></div></div>
+  <div class="plan-columnas">
+    {% for t in tarjetas %}{% if t.plan %}
+    <section class="bloque plan-col" style="--c:{{ t.color }}" data-ruta="{{ t.ruta.codigo }}">
+      <h2><span>{{ t.ruta.codigo }} · {{ t.out.vehiculo_nombre }}</span><span class="badge {{ t.plan.estado|badge }}">{{ t.plan.estado }}</span></h2>
+      <div class="plan-kpis" data-kpis></div>
+      <div class="comparativa" data-comparativa></div>
+      <ol class="lista-paradas" data-lista></ol>
+      <div class="acciones">
+        {% if puede and t.plan.estado == 'borrador' %}
+          <form method="post" action="/rutas/planificar/optimizar"><input type="hidden" name="fecha" value="{{ fecha.isoformat() }}"><input type="hidden" name="ruta" value="{{ t.ruta.codigo }}"><button type="submit" class="gris">Optimizar</button></form>
+          <form method="post" action="/rutas/planificar/aprobar/{{ t.plan.id }}" data-confirm="¿Aprobar el plan de {{ t.ruta.codigo }}? Se crea el enlace del conductor y se avisa a los clientes de su franja (simulado)."><button type="submit" class="verde">Aprobar plan</button></form>
+        {% elif puede and not t.salido %}
+          <form method="post" action="/rutas/planificar/desaprobar/{{ t.plan.id }}" data-confirm="¿Volver el plan de {{ t.ruta.codigo }} a borrador? El enlace del conductor dejará de funcionar."><button type="submit" class="gris">Desaprobar</button></form>
+        {% endif %}
+        <a class="btn gris" href="/rutas/replay?plan={{ t.plan.id }}">Replay</a>
+        {% if t.plan.estado != 'borrador' %}<a class="btn gris" href="/rutas/pantalla?fecha={{ fecha.isoformat() }}&ruta={{ t.ruta.codigo }}">QR del conductor</a><a class="btn gris" href="/rutas/hoja/{{ t.plan.id }}">Hoja impresa</a>{% endif %}
+      </div>
+      {% if t.enlace and puede %}
+      <div class="acciones">
+        <form method="post" action="/rutas/plan_v3/{{ t.plan.id }}/enlace" data-confirm="¿Crear un enlace nuevo? El anterior dejará de funcionar."><button type="submit" class="gris">Regenerar enlace</button></form>
+        <form method="post" action="/rutas/plan_v3/{{ t.plan.id }}/enlace/revocar" data-confirm="¿Revocar el enlace del conductor?"><button type="submit" class="gris">Revocar enlace</button></form>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}{% endfor %}
+  </div>
+</div>
+{% endif %}
+<script type="application/json" id="datos-planificador">{{ datos_json|safe }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/planificador.js"></script>
+{% endblock %}

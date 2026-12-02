@@ -1,26 +1,48 @@
 {% extends "interno/base.html" %}
-{% block title %}Cliente 360{% endblock %}
+{% block title %}Clientes{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
 {% block content %}
-<h1>Cliente 360</h1>
+<h1>Clientes · Cliente 360</h1>
 <p class="muted">Señales por reglas deterministas y probabilidad de abandono ({{ texto_modelo }}{% if modelo.auc %}; AUC {{ modelo.auc|num(2) }} por {{ modelo.validacion }}{% endif %}). No se envía nada al cliente: el comercial decide.</p>
 <div class="acciones">
   <a class="btn {{ 'gris' if solo else '' }}" href="/clientes-360">Todos</a>
   <a class="btn {{ '' if solo else 'gris' }}" href="/clientes-360?solo=senales">Solo con señales</a>
   <a class="btn sec" href="/clientes/tareas">Tareas comerciales</a>
 </div>
+<form method="get" action="/clientes-360" class="filtros bloque form-row" aria-label="Filtros de clientes">
+  <input type="hidden" name="solo" value="{{ solo }}">
+  <div><label for="f-ruta">Ruta</label><select id="f-ruta" name="ruta"><option value="">Todas</option>{% for r in rutas %}<option {{ 'selected' if f.ruta == r else '' }}>{{ r }}</option>{% endfor %}</select></div>
+  <div><label for="f-mun">Municipio</label><select id="f-mun" name="municipio"><option value="">Todos</option>{% for m in municipios %}<option {{ 'selected' if f.municipio == m else '' }}>{{ m }}</option>{% endfor %}</select></div>
+  <div><label for="f-dia">Día de reparto</label><select id="f-dia" name="dia"><option value="">Cualquiera</option>{% for k, d in dias_semana %}<option value="{{ k }}" {{ 'selected' if f.dia == k|string else '' }}>{{ d }}</option>{% endfor %}</select></div>
+  <div><label for="f-estado">Estado</label><select id="f-estado" name="estado"><option value="activo" {{ 'selected' if f.estado == 'activo' else '' }}>Activos</option><option value="baja" {{ 'selected' if f.estado == 'baja' else '' }}>De baja</option><option value="todos" {{ 'selected' if f.estado == 'todos' else '' }}>Todos</option></select></div>
+  <div><label class="check"><input type="checkbox" name="riesgo" value="1" {{ 'checked' if f.riesgo == '1' else '' }}> En riesgo</label>
+       <label class="check"><input type="checkbox" name="sin_pedir" value="1" {{ 'checked' if f.sin_pedir == '1' else '' }}> Sin pedir más de lo habitual</label></div>
+  <div><button type="submit" class="gris">Filtrar</button></div>
+</form>
+<div id="mapa-clientes" style="height:320px;border-radius:var(--radio);border:1px solid var(--borde);margin-bottom:var(--espacio-4);isolation:isolate" role="region" aria-label="Mapa de los clientes filtrados"></div>
+<p class="muted">{{ filas|length }} clientes.</p>
 <div class="tabla-scroll">
-<table>
-  <thead><tr><th>Cliente</th><th>Tipo</th><th>Zona</th><th>Señales</th><th class="num">Prob. abandono</th></tr></thead>
+<table class="ordenable tarjetas">
+  <thead><tr><th data-orden="texto">Cliente</th><th data-orden="texto" data-prioridad="3">Tipo</th><th data-orden="texto">Ruta</th><th data-orden="texto" data-prioridad="2">Municipio</th><th data-prioridad="3">Días</th><th data-orden="num" class="num">Días sin pedir</th><th>Señales</th><th class="num" data-orden="num">Prob. abandono</th></tr></thead>
   <tbody>
   {% for f in filas %}
     <tr>
-      <td><a href="/clientes-360/{{ f.c.codigo }}">{{ f.c.codigo }} · {{ f.c.nombre }}</a></td>
-      <td>{{ f.c.tipo }}</td><td>{{ f.c.zona_codigo }}</td>
-      <td>{% for s in f.senales %}<span class="badge {{ {'alta': 'rojo', 'media': 'ambar', 'baja': 'azul'}[s.prioridad] }}">{{ s.texto }}</span> {% else %}<span class="muted">—</span>{% endfor %}</td>
-      <td class="num">{{ f.prob|pct if f.prob is not none else '—' }}</td>
+      <td data-label="Cliente"><a href="/clientes-360/{{ f.c.codigo }}">{{ f.c.codigo }} · {{ f.c.nombre }}</a></td>
+      <td data-label="Tipo" data-prioridad="3">{{ f.c.tipo }}</td><td data-label="Ruta">{{ f.ruta or '—' }}</td><td data-label="Municipio" data-prioridad="2">{{ f.municipio }}</td>
+      <td data-label="Días" data-prioridad="3">{{ f.dias }}</td>
+      <td data-label="Días sin pedir" class="num" data-valor="{{ f.ciclo.dias if f.ciclo else '' }}">{% if f.ciclo %}{{ f.ciclo.dias }}{% if f.ciclo.atrasado %} <span class="insignia aviso">más de lo habitual</span>{% endif %}{% else %}—{% endif %}</td>
+      <td data-label="Señales">{% for s in f.senales %}<span class="badge {{ {'alta': 'rojo', 'media': 'ambar', 'baja': 'azul'}[s.prioridad] }}">{{ s.texto }}</span> {% else %}<span class="muted">—</span>{% endfor %}</td>
+      <td data-label="Prob. abandono" class="num" data-valor="{{ f.prob if f.prob is not none else '' }}">{{ f.prob|pct if f.prob is not none else '—' }}</td>
     </tr>
+  {% else %}
+    <tr><td colspan="8"><div class="vacio"><strong>Ningún cliente cumple esos filtros.</strong>Quita alguno para ver más.</div></td></tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
+<script type="application/json" id="datos-puntos">{{ puntos_json|safe }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/clientes_mapa.js"></script>
 {% endblock %}

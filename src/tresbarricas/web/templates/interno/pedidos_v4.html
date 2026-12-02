@@ -1,0 +1,101 @@
+{% extends "interno/base.html" %}
+{% block title %}Pedidos{% endblock %}
+{% block head %}
+<style>
+  .conmutador { display: inline-flex; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
+  .conmutador a { padding: .45rem .9rem; text-decoration: none; color: var(--tinta); min-height: 40px; display: flex; align-items: center; }
+  .conmutador a.activo { background: var(--vino); color: #fff; }
+  .tablero { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: var(--espacio-3); overflow-x: auto; padding-bottom: var(--espacio-2); }
+  .columna { background: #f3f2ee; border-radius: var(--radio); padding: var(--espacio-2); min-height: 200px; }
+  .columna h2 { font-size: .9rem; display: flex; justify-content: space-between; margin: 4px 4px 8px; }
+  .columna.sobre { outline: 3px dashed var(--vino); }
+  .tarjeta-ped { background: #fff; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: grab; box-shadow: var(--sombra-1); }
+  .tarjeta-ped small { display: block; color: var(--secundario); }
+  .tarjeta-ped .mover { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  .tarjeta-ped .mover button { min-height: 32px; padding: .1rem .5rem; font-size: .8rem; }
+  .filtros-pedidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: .5rem 1rem; align-items: end; }
+  .filtros-pedidos label { margin: 0 0 .2rem; font-size: .85rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="cabecera-pagina">
+  <div><h1>Pedidos</h1><p>{{ total|num }} pedidos · los cambios de estado siguen las reglas P01–P09.</p></div>
+  <div class="acciones">
+    <div class="conmutador" role="group" aria-label="Vista">
+      <a href="?vista=tabla&estado={{ f_estado }}&canal={{ f_canal }}&fecha={{ f_fecha }}&cliente={{ f_cliente }}&ruta={{ f_ruta }}" class="{{ 'activo' if vista != 'tablero' else '' }}" {% if vista != 'tablero' %}aria-current="true"{% endif %}>Tabla</a>
+      <a href="?vista=tablero&estado={{ f_estado }}&canal={{ f_canal }}&fecha={{ f_fecha }}&cliente={{ f_cliente }}&ruta={{ f_ruta }}" class="{{ 'activo' if vista == 'tablero' else '' }}" {% if vista == 'tablero' %}aria-current="true"{% endif %}>Tablero</a>
+    </div>
+    <a class="btn gris" href="/pedidos.csv?estado={{ f_estado }}&canal={{ f_canal }}&fecha={{ f_fecha }}&cliente={{ f_cliente }}&ruta={{ f_ruta }}">Exportar CSV</a>
+    {% if user.rol in ('administracion', 'gerencia') %}<a class="btn" href="/pedidos/nuevo">Nuevo pedido</a>{% endif %}
+  </div>
+</div>
+<form method="get" action="/pedidos" class="filtros filtros-pedidos bloque">
+  <input type="hidden" name="vista" value="{{ vista }}">
+  <div><label for="fecha">Entrega</label><input id="fecha" name="fecha" type="date" value="{{ f_fecha }}"></div>
+  <div><label for="ruta">Ruta</label><select id="ruta" name="ruta"><option value="">Todas</option>{% for r in rutas %}<option {{ 'selected' if r == f_ruta else '' }}>{{ r }}</option>{% endfor %}</select></div>
+  <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>
+    {% for c, n, _ in columnas %}<option value="{{ c }}" {{ 'selected' if f_estado == c else '' }}>{{ n }}</option>{% endfor %}
+    {% for e in estados %}<option value="{{ e }}" {{ 'selected' if f_estado == e else '' }}>· {{ e|estado }}</option>{% endfor %}</select></div>
+  <div><label for="cliente">Cliente</label><select id="cliente" name="cliente"><option value="">Todos</option>{% for c in clientes %}<option value="{{ c.codigo }}" {{ 'selected' if f_cliente == c.codigo else '' }}>{{ c.codigo }} · {{ c.nombre }}</option>{% endfor %}</select></div>
+  <div><label for="canal">Canal</label><select id="canal" name="canal"><option value="">Todos</option>{% for c in canales %}<option value="{{ c }}" {{ 'selected' if f_canal == c else '' }}>{{ c }}</option>{% endfor %}</select></div>
+  <div><button type="submit" class="gris">Filtrar</button></div>
+</form>
+
+{% if vista == 'tablero' %}
+<p class="muted">Arrastra una tarjeta o usa sus botones. Si el cambio no está permitido, la tarjeta vuelve a su sitio y se explica por qué.</p>
+<div class="tablero" id="tablero" data-puede="{{ '1' if puede_mover else '0' }}">
+  {% for c, nombre, _ in columnas %}
+  <section class="columna" data-columna="{{ c }}" aria-label="{{ nombre }}">
+    <h2><span>{{ nombre }}</span><span class="contador" style="background:#8d8d8d">{{ tablero[c]|length }}</span></h2>
+    {% for p in tablero[c] %}
+    <article class="tarjeta-ped" draggable="{{ 'true' if puede_mover else 'false' }}" data-numero="{{ p.numero }}" data-columna="{{ c }}">
+      <a href="/pedidos/{{ p.numero }}/cajon" data-cajon data-titulo="Pedido {{ p.numero }}"><strong>{{ p.numero }}</strong></a>{% if p.urgente %} <span class="insignia error">urgente</span>{% endif %}
+      <small>{{ p.cliente.nombre }}</small>
+      <small>{{ p.total_cajas }} cajas · entrega {{ p.fecha_entrega|fecha }}{% if rutas_cliente.get(p.cliente_codigo) %} · {{ rutas_cliente[p.cliente_codigo] }}{% endif %}</small>
+    </article>
+    {% else %}
+    <div class="muted" style="padding:8px">Sin pedidos.</div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<div class="tabla-scroll">
+<table class="ordenable tarjetas">
+  <thead><tr>
+    <th><a href="?orden={{ 'numero' if orden == '-numero' else '-numero' }}&estado={{ f_estado }}&canal={{ f_canal }}&fecha={{ f_fecha }}&cliente={{ f_cliente }}&ruta={{ f_ruta }}">Número</a></th>
+    <th>Cliente</th><th data-prioridad="3">Ruta</th><th data-prioridad="3">Canal</th>
+    <th data-prioridad="2"><a href="?orden={{ 'creado' if orden == '-creado' else '-creado' }}&estado={{ f_estado }}&canal={{ f_canal }}&fecha={{ f_fecha }}&cliente={{ f_cliente }}&ruta={{ f_ruta }}">Creado</a></th>
+    <th><a href="?orden={{ 'entrega' if orden == '-entrega' else '-entrega' }}&estado={{ f_estado }}&canal={{ f_canal }}&fecha={{ f_fecha }}&cliente={{ f_cliente }}&ruta={{ f_ruta }}">Entrega</a></th>
+    <th>Estado</th>
+    <th class="num"><a href="?orden={{ 'cajas' if orden == '-cajas' else '-cajas' }}&estado={{ f_estado }}&canal={{ f_canal }}&fecha={{ f_fecha }}&cliente={{ f_cliente }}&ruta={{ f_ruta }}">Cajas</a></th>
+    <th class="num" data-prioridad="2">Importe base</th></tr></thead>
+  <tbody>
+  {% for p in pedidos %}
+    <tr>
+      <td data-label="Número"><a href="/pedidos/{{ p.numero }}">{{ p.numero }}</a>{% if p.urgente %} <span class="badge rojo">urgente</span>{% endif %} <a href="/pedidos/{{ p.numero }}/cajon" data-cajon data-titulo="Pedido {{ p.numero }}" aria-label="Ver detalle de {{ p.numero }} en el lateral">⧉</a></td>
+      <td data-label="Cliente">{{ p.cliente_codigo }} · {{ p.cliente.nombre }}</td>
+      <td data-label="Ruta" data-prioridad="3">{{ rutas_cliente.get(p.cliente_codigo, '—') }}</td>
+      <td data-label="Canal" data-prioridad="3">{{ p.canal }}</td>
+      <td data-label="Creado" data-prioridad="2">{{ p.creado_en|fecha_hora }}</td>
+      <td data-label="Entrega">{{ p.fecha_entrega|fecha }}</td>
+      <td data-label="Estado"><span class="badge {{ p.estado|badge }}">{{ p.estado|estado }}</span></td>
+      <td data-label="Cajas" class="num">{{ p.total_cajas }}</td>
+      <td data-label="Importe base" class="num" data-prioridad="2">{{ p.importe_base|eur }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9"><div class="vacio"><strong>No hay pedidos con esos filtros.</strong>Quita algún filtro o cambia la fecha.</div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if paginas > 1 %}
+<nav class="paginacion" aria-label="Páginas">
+  {% if pagina > 1 %}<a class="btn gris" href="?pagina={{ pagina - 1 }}&orden={{ orden }}&estado={{ f_estado }}&canal={{ f_canal }}&fecha={{ f_fecha }}&cliente={{ f_cliente }}&ruta={{ f_ruta }}">Anterior</a>{% endif %}
+  <span>Página {{ pagina }} de {{ paginas }}</span>
+  {% if pagina < paginas %}<a class="btn gris" href="?pagina={{ pagina + 1 }}&orden={{ orden }}&estado={{ f_estado }}&canal={{ f_canal }}&fecha={{ f_fecha }}&cliente={{ f_cliente }}&ruta={{ f_ruta }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/pedidos.js" defer></script>{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "interno/base.html" %}
+{% block title %}Nuevo pedido{% endblock %}
+{% block content %}
+<div class="cabecera-pagina"><div><h1>Nuevo pedido</h1><p>Pedido tomado por teléfono u oficina. Pasa por las mismas reglas P01–P09 que el resto.</p></div></div>
+<form method="get" action="/pedidos/nuevo" class="bloque form-row">
+  <div><label for="cliente-b">Cliente</label>
+    <input id="cliente-b" name="cliente" list="lista-clientes" value="{{ c.codigo if c else '' }}" placeholder="Código o nombre" autocomplete="off">
+    <datalist id="lista-clientes">{% for x in clientes %}<option value="{{ x.codigo }}">{{ x.nombre }}</option>{% endfor %}</datalist></div>
+  <div><button type="submit" class="gris">Elegir cliente</button></div>
+</form>
+{% if c %}
+<form method="post" action="/pedidos/nuevo" class="bloque" id="form-pedido">
+  <input type="hidden" name="cliente" value="{{ c.codigo }}">
+  <h2>{{ c.codigo }} · {{ c.nombre }}</h2>
+  <p class="muted">Ventana {{ c.ventana_inicio }}–{{ c.ventana_fin }} · media {{ c.cajas_media }} cajas{% if sugerida %} · entrega sugerida <strong>{{ sugerida|fecha_larga }}</strong> (según sus días de reparto){% endif %}</p>
+  {% if ultimo %}<p><button type="button" class="gris" id="repetir" data-lineas='{{ ultimo.lineas|map(attribute="articulo_codigo")|list|tojson }}' data-bultos='{{ ultimo.lineas|map(attribute="bultos")|list|tojson }}'>Repetir el último pedido ({{ ultimo.numero }}, {{ ultimo.total_cajas }} cajas)</button></p>{% endif %}
+  <div class="tabla-scroll"><table id="lineas"><thead><tr><th>Artículo</th><th class="num">Cajas</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="acciones"><button type="button" class="gris" id="anadir">Añadir artículo</button></div>
+  <p id="total-cajas" aria-live="polite"></p>
+  <div class="form-row">
+    <div><label for="fecha">Fecha de entrega</label><input id="fecha" name="fecha" type="date" value="{{ sugerida.isoformat() if sugerida else '' }}"></div>
+    <div><label for="obs">Observaciones</label><input id="obs" name="observaciones" maxlength="500"></div>
+  </div>
+  <div class="acciones"><button type="submit">Crear pedido</button></div>
+</form>
+<template id="fila-articulo"><tr>
+  <td data-label="Artículo"><select name="articulo" required><option value="">Elige…</option>{% for a in articulos %}<option value="{{ a.codigo }}">{{ a.codigo }} · {{ a.denominacion }}</option>{% endfor %}</select></td>
+  <td data-label="Cajas" class="num"><input name="bultos" type="number" min="1" max="99" value="1" style="width:6rem"></td>
+  <td><button type="button" class="gris quitar" aria-label="Quitar">✕</button></td></tr></template>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var tb = document.querySelector("#lineas tbody"), tpl = document.getElementById("fila-articulo"), CAP = {{ capacidad }};
+  if (!tb) { return; }
+  function total() {
+    var n = 0; tb.querySelectorAll("input[name=bultos]").forEach(function (i) { n += parseInt(i.value, 10) || 0; });
+    var t = document.getElementById("total-cajas");
+    t.innerHTML = "<strong>" + n + " cajas</strong>" + (n > CAP ? ' · <span class="insignia error">supera la capacidad de una furgoneta (' + CAP + ")</span>" : "");
+  }
+  function fila(art, n) {
+    var f = tpl.content.firstElementChild.cloneNode(true);
+    if (art) { f.querySelector("select").value = art; } if (n) { f.querySelector("input").value = n; }
+    f.querySelector(".quitar").addEventListener("click", function () { f.remove(); total(); });
+    f.querySelector("input").addEventListener("input", total);
+    tb.appendChild(f); total();
+  }
+  document.getElementById("anadir").addEventListener("click", function () { fila(); });
+  var rep = document.getElementById("repetir");
+  if (rep) { rep.addEventListener("click", function () { tb.innerHTML = ""; var a = JSON.parse(rep.getAttribute("data-lineas")), b = JSON.parse(rep.getAttribute("data-bultos")); a.forEach(function (x, k) { fila(x, b[k]); }); }); }
+  fila();
+})();
+</script>
+{% endblock %}

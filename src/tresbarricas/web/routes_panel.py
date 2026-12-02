@@ -114,8 +114,6 @@ def _pendiente(request: Request, url: str, fase: str):
 
 
 _PENDIENTES = {
-    "/almacen/carga": "H8",
-    "/ajustes/flota": "H8",
 }
 
 
@@ -130,12 +128,4 @@ for _url, _fase in _PENDIENTES.items():
     _registrar_pendiente(_url, _fase)
 
 
-@router.get("/rutas/planificar")
-def planificar(request: Request, fecha: str = "", user: Usuario = Depends(auth.require_route("/rutas/planificar")), session: Session = Depends(get_session)):
-    """Hasta H8, el planificador es el organizador del día de la v3."""
-    from .routes_v3_organizar import manana
-
-    return manana(request, fecha, user, session)
-
-
-__all__ = ["router", "buscar", "normalizar", "_pendiente", "Form"]
+# /rutas/planificar se construye en H8: routes_v4_planificador.py

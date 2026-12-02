@@ -1,20 +1,37 @@
 {% extends "interno/base.html" %}
 {% block title %}Indicadores{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/replay.css">{% endblock %}
 {% block content %}
-<h1>Indicadores</h1>
+<div class="cabecera-pagina">
+  <div><h1>Indicadores</h1><p>{{ total }} indicadores · comparados con el periodo anterior de la misma duración.</p></div>
+  <form method="get" action="/indicadores" class="filtros acciones" aria-label="Periodo">
+    <input type="hidden" name="pestana" value="{{ pestana_activa }}">
+    <label for="periodo" class="sr-only">Periodo</label>
+    <select id="periodo" name="periodo" style="width:auto">
+      {% for k, t in [('7', 'Últimos 7 días'), ('30', 'Últimos 30 días'), ('90', 'Últimos 90 días'), ('ano', 'Último año')] %}<option value="{{ k }}" {{ 'selected' if periodo == k else '' }}>{{ t }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
 <p class="aviso info">{{ texto }}.</p>
-<p class="muted">{{ total }} indicadores. Etiquetas: «desde el inicio» (medible ya con el prototipo), «tras implantación» (requiere uso real) y «estimación con supuestos» (parámetros editables en Datos maestros).</p>
-{% for bloque, items in bloques.items() %}
-<h2>{{ bloque }}</h2>
-<div class="grid">
-  {% for i in items %}
-  <div class="card">
-    <div class="kpi-label">{{ i.nombre }}</div>
+<p class="muted">Etiquetas: «desde el inicio» (medible ya con el prototipo), «tras implantación» (requiere uso real) y «estimación con supuestos» (parámetros editables en Datos maestros).</p>
+<div class="pestanas" role="tablist" aria-label="Grupos de indicadores">
+  {% for t in pestanas %}<button role="tab" data-pestana="{{ t }}" id="tab-{{ loop.index }}" aria-controls="pan-{{ loop.index }}" aria-selected="{{ 'true' if t == pestana_activa else 'false' }}">{{ t }} ({{ pestanas[t]|length }})</button>{% endfor %}
+</div>
+{% for t, filas in pestanas.items() %}
+<section id="pan-{{ loop.index }}" role="tabpanel" aria-labelledby="tab-{{ loop.index }}" class="{{ '' if t == pestana_activa else 'panel-oculto' }}">
+  <div class="rejilla">
+  {% for f in filas %}{% set i = f.i %}
+  <div class="bloque">
+    <div class="kpi-label">{{ i.nombre }} {% if simulado %}<span class="insignia simulado" title="Calculado sobre datos de demostración">simulado</span>{% endif %}</div>
     <div class="kpi" style="font-size:1.4rem">{{ i.valor }}</div>
+    {% if f.variacion is not none %}<div class="variacion {{ 'sube' if f.variacion > 0.005 else ('baja' if f.variacion < -0.005 else 'igual') }}">{{ '+' if f.variacion > 0 else '' }}{{ f.variacion|pct }} frente al periodo anterior ({{ f.previo }})</div>{% else %}<div class="variacion igual">Periodo anterior: {{ f.previo }}</div>{% endif %}
     <p class="muted" style="margin:.3rem 0">{{ i.detalle }}</p>
+    <p class="muted" style="margin:.3rem 0;font-size:.8rem">Fuente: {{ f.fuente }}</p>
     <span class="badge {{ 'verde' if i.etiqueta == 'desde el inicio' else ('azul' if i.etiqueta == 'tras implantación' else 'ambar') }}">{{ i.etiqueta }}</span>
   </div>
   {% endfor %}
-</div>
+  </div>
+</section>
 {% endfor %}
 {% endblock %}
+{% block scripts %}<script src="/static/pestanas.js"></script>{% endblock %}

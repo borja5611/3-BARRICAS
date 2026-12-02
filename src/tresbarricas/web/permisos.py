@@ -98,6 +98,7 @@ PERMISOS: list[Seccion] = [
     Seccion("/v2/rutas/escenarios", "Escenarios de la versión 2", (G, AL)),
     Seccion("/v2/rutas/modelo", "Modelo de tiempos de la versión 2", (AL,)),
     Seccion("/api/buscar", "Buscador", OFICINA, pagina=False),
+    Seccion("/api/pedidos", "Pedidos", (G, A, AL), pagina=False),
     Seccion("/api/panel", "Avisos del panel", OFICINA, pagina=False),
     Seccion("/api/rutas", "Datos de rutas", (G, AL, A, C), pagina=False),
     Seccion("/conductor", "App del conductor", (CO,)),

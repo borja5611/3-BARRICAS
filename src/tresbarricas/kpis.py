@@ -159,9 +159,10 @@ def _escenario_base(session: Session) -> tuple[dict | None, dict | None]:
     return lote[0].resultado_json["semana"], (lote[1].resultado_json["semana"] if len(lote) > 1 else None)
 
 
-def calcular(session: Session, hoy: date | None = None) -> list[Indicador]:
+def calcular(session: Session, hoy: date | None = None, dias: int = 30) -> list[Indicador]:
     hoy = hoy or config.today()
-    d1, d2 = _rango(hoy)
+    d1, d2 = _rango(hoy, dias)
+    per = f"{dias} días"
     peds = _pedidos(session, d1, d2)
     n = len(peds)
     out: list[Indicador] = []
@@ -172,11 +173,11 @@ def calcular(session: Session, hoy: date | None = None) -> list[Indicador]:
         por_canal[p.canal] += 1
     canales = ["portal", "whatsapp", "audio", "email", "telefono"]
     det = " · ".join(f"{c} {utils.pct(por_canal[c] / n if n else 0)}" for c in canales)
-    out.append(Indicador("Comercial", "Pedidos por canal", f"{n} pedidos (30 días)", det, DESDE_INICIO, n))
+    out.append(Indicador("Comercial", "Pedidos por canal", f"{n} pedidos ({per})", det, DESDE_INICIO, n))
     digitales = sum(1 for p in peds if p.canal == "portal" or p.mensaje_id)
     out.append(Indicador("Comercial", "Pedidos digitales", utils.pct(digitales / n if n else 0, 1), f"{digitales} de {n} (portal + mensajes interpretados)", DESDE_INICIO, digitales / n if n else 0))
     activos = len({p.cliente_codigo for p in peds})
-    out.append(Indicador("Comercial", "Clientes activos", str(activos), "con pedido en los últimos 30 días", DESDE_INICIO, activos))
+    out.append(Indicador("Comercial", "Clientes activos", str(activos), f"con pedido en los últimos {per}", DESDE_INICIO, activos))
     from .customers import c360
 
     senales = c360.senales_todos(session, hoy)
@@ -189,7 +190,7 @@ def calcular(session: Session, hoy: date | None = None) -> list[Indicador]:
             )
         ) or Decimal(0)
     out.append(Indicador("Comercial", "Clientes en riesgo", str(len(riesgo)), f"{', '.join(riesgo) or 'ninguno'} · ventas anuales asociadas {utils.eur(float(ventas26) * 2, 0)} (26 semanas × 2)", DESDE_INICIO, len(riesgo)))
-    vb = ventas_por_bodega(session, hoy - timedelta(days=30), hoy)
+    vb = ventas_por_bodega(session, hoy - timedelta(days=dias), hoy)
     top = vb[:3]
     det = " · ".join(f"{x['bodega']} {utils.eur(x['importe'], 0)}" + (f" ({'+' if x['variacion'] >= 0 else ''}{utils.pct(x['variacion'])})" if x["variacion"] is not None else "") for x in top)
     out.append(Indicador("Comercial", "Ventas por bodega", utils.eur(sum(x["importe"] for x in vb), 0), det or "sin ventas", DESDE_INICIO, sum(x["importe"] for x in vb)))
@@ -197,7 +198,7 @@ def calcular(session: Session, hoy: date | None = None) -> list[Indicador]:
     conv = sum(1 for a in altas if a.estado == "convertida")
     out.append(Indicador("Comercial", "Altas desde la web", str(len(altas)), f"{conv} convertidas ({utils.pct(conv / len(altas) if altas else 0)})", TRAS_IMPLANTACION, len(altas)))
     importe = sum((Decimal(p.importe_base) for p in peds), Decimal(0))
-    out.append(Indicador("Comercial", "Ticket medio", utils.eur(float(importe) / n if n else 0), "importe base / pedido (30 días)", DESDE_INICIO, float(importe) / n if n else 0))
+    out.append(Indicador("Comercial", "Ticket medio", utils.eur(float(importe) / n if n else 0), f"importe base / pedido ({per})", DESDE_INICIO, float(importe) / n if n else 0))
 
     # --- Servicio (entregas registradas en la app del conductor) ---
     ents = session.execute(select(Entrega, Parada, Pedido).join(Parada, Parada.id == Entrega.parada_id).join(Pedido, Pedido.id == Parada.pedido_id)).all()
@@ -216,7 +217,7 @@ def calcular(session: Session, hoy: date | None = None) -> list[Indicador]:
     out.append(Indicador("Servicio", "Incidencias de entrega", utils.pct(con_inc / ne) if ne else "—", f"{con_inc} de {ne} entregas" if ne else sin, TRAS_IMPLANTACION, con_inc / ne if ne else None))
     tiempos = [(p.confirmado_en - p.creado_en).total_seconds() / 60 for p in peds if p.confirmado_en and p.confirmado_en >= p.creado_en]
     tm = statistics.mean(tiempos) if tiempos else None
-    out.append(Indicador("Servicio", "Tiempo hasta confirmar un pedido", f"{utils.num_es(tm, 1)} min" if tm is not None else "—", f"media de {len(tiempos)} pedidos (30 días)", DESDE_INICIO, tm))
+    out.append(Indicador("Servicio", "Tiempo hasta confirmar un pedido", f"{utils.num_es(tm, 1)} min" if tm is not None else "—", f"media de {len(tiempos)} pedidos ({per})", DESDE_INICIO, tm))
 
     # --- Logístico (escenario semanal; se sustituirá por el plan real) ---
     base, fijos = _escenario_base(session)
@@ -245,10 +246,31 @@ def calcular(session: Session, hoy: date | None = None) -> list[Indicador]:
     out.append(Indicador("Documental", "Nº incidencias y tiempo de resolución", str(ds["incidencias"]), f"resolución media {utils.num_es(ds['resolucion_min'], 0)} min" if ds["resolucion_min"] is not None else "sin incidencias resueltas", DESDE_INICIO, ds["incidencias"]))
 
     # --- Eficiencia ---
-    ah = ahorro_estimado(session, hoy - timedelta(days=30), hoy)
-    out.append(Indicador("Eficiencia", "Horas de tecleo evitadas", f"{utils.num_es(ah['horas_evitadas'], 1)} h", f"{ah['albaranes_sin_intervencion']} albaranes × {utils.num_es(ah['minutos_por_albaran'], 1)} min + {ah['pedidos_digitales']} pedidos digitales × {utils.num_es(ah['minutos_por_pedido'], 1)} min (30 días)", SUPUESTOS, ah["horas_evitadas"]))
+    ah = ahorro_estimado(session, hoy - timedelta(days=dias), hoy)
+    out.append(Indicador("Eficiencia", "Horas de tecleo evitadas", f"{utils.num_es(ah['horas_evitadas'], 1)} h", f"{ah['albaranes_sin_intervencion']} albaranes × {utils.num_es(ah['minutos_por_albaran'], 1)} min + {ah['pedidos_digitales']} pedidos digitales × {utils.num_es(ah['minutos_por_pedido'], 1)} min ({per})", SUPUESTOS, ah["horas_evitadas"]))
     out.append(Indicador("Eficiencia", "Coste evitado", utils.eur(ah["coste_evitado_eur"]), "horas × coste hora de administración", SUPUESTOS, ah["coste_evitado_eur"]))
     return out
+
+
+# v4 (10.7): cuatro pestañas y fuente de cada indicador
+PESTANAS = ["Reparto", "Pedidos", "Clientes", "Documentos"]
+PESTANA_DE = {
+    "Pedidos por canal": "Pedidos", "Pedidos digitales": "Pedidos", "Ticket medio": "Pedidos", "Tiempo hasta confirmar un pedido": "Pedidos",
+    "Clientes activos": "Clientes", "Clientes en riesgo": "Clientes", "Ventas por bodega": "Clientes", "Altas desde la web": "Clientes",
+}
+FUENTE = {
+    "Comercial": "pedidos, clientes y altas de la base", "Servicio": "entregas registradas en la app del conductor",
+    "Logístico": "escenario semanal del motor (simulación)", "Documental": "albaranes en papel leídos y revisados",
+    "Eficiencia": "supuestos editables en Datos maestros",
+}
+
+
+def pestana(i: Indicador) -> str:
+    if i.bloque in ("Servicio", "Logístico"):
+        return "Reparto"
+    if i.bloque in ("Documental", "Eficiencia"):
+        return "Documentos"
+    return PESTANA_DE.get(i.nombre, "Pedidos")
 
 
 def por_bloque(session: Session, bloque: str | None = None) -> list[Indicador]:

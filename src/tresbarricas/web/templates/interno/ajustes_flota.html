@@ -1,0 +1,25 @@
+{% extends "interno/base.html" %}
+{% block content %}
+<div class="cabecera-pagina"><div><h1>Flota y conductores</h1><p>Vehículos y su documentación. Aquí no hay métricas de rendimiento por conductor.</p></div></div>
+<section class="bloque">
+  <h2>Vehículos</h2>
+  <p class="muted">Capacidad de una vuelta en el motor: {{ capacidad_param }} cajas <span class="insignia supuesto" title="Valor provisional, pendiente de dato real">supuesto</span>. La etiqueta DGT decide el acceso a las zonas de bajas emisiones.</p>
+  {% for v in vehiculos %}
+  <form method="post" action="/ajustes/flota/{{ v.codigo }}" class="form-row bloque">
+    <div><strong>{{ v.codigo }} · {{ v.nombre }}</strong>{% if v.hipotetico %} <span class="insignia simulado" title="Vehículo hipotético de la simulación">simulado</span>{% endif %}</div>
+    <div><label for="m-{{ v.codigo }}">Matrícula</label><input id="m-{{ v.codigo }}" name="matricula" value="{{ v.matricula or '' }}" maxlength="16" {{ '' if puede else 'disabled' }}></div>
+    <div><label for="c-{{ v.codigo }}">Capacidad (cajas) <span class="insignia supuesto" title="Valor provisional, pendiente de dato real">supuesto</span></label><input id="c-{{ v.codigo }}" name="capacidad_cajas" type="number" min="1" max="400" value="{{ v.capacidad_cajas }}" {{ '' if puede else 'disabled' }}></div>
+    <div><label for="e-{{ v.codigo }}">Etiqueta DGT</label><select id="e-{{ v.codigo }}" name="etiqueta_dgt" {{ '' if puede else 'disabled' }}>{% for e in ['0', 'ECO', 'C', 'B', 'SIN'] %}<option {{ 'selected' if v.etiqueta_dgt == e else '' }}>{{ e }}</option>{% endfor %}</select></div>
+    <div><label for="i-{{ v.codigo }}">ITV hasta · <span class="insignia {{ {'caducado': 'error', 'vence pronto': 'aviso', 'en vigor': 'ok'}.get(aviso(v.itv_hasta), 'info') }}">{{ aviso(v.itv_hasta) }}</span></label><input id="i-{{ v.codigo }}" name="itv_hasta" type="date" value="{{ v.itv_hasta.isoformat() if v.itv_hasta else '' }}" {{ '' if puede else 'disabled' }}></div>
+    <div><label for="s-{{ v.codigo }}">Seguro hasta · <span class="insignia {{ {'caducado': 'error', 'vence pronto': 'aviso', 'en vigor': 'ok'}.get(aviso(v.seguro_hasta), 'info') }}">{{ aviso(v.seguro_hasta) }}</span></label><input id="s-{{ v.codigo }}" name="seguro_hasta" type="date" value="{{ v.seguro_hasta.isoformat() if v.seguro_hasta else '' }}" {{ '' if puede else 'disabled' }}></div>
+    {% if puede %}<div><button type="submit" class="gris">Guardar</button></div>{% endif %}
+  </form>
+  {% endfor %}
+</section>
+<section class="bloque">
+  <h2>Conductores</h2>
+  <table class="tarjetas"><thead><tr><th>Nombre</th><th>Usuario</th><th>Furgoneta</th><th>Ruta habitual</th></tr></thead>
+    <tbody>{% for c in conductores %}<tr><td data-label="Nombre">{{ c.nombre }}</td><td data-label="Usuario"><code>{{ c.usuario }}</code></td><td data-label="Furgoneta">{{ c.vehiculo }}</td><td data-label="Ruta habitual">{{ c.ruta }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No hay conductores dados de alta.</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endblock %}

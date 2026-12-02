@@ -1,0 +1,117 @@
+{% extends "interno/base.html" %}
+{% block title %}Centro de mando{% endblock %}
+{% block content %}
+<div class="cabecera-pagina">
+  <div><h1>Centro de mando</h1><p>Hola, {{ user.nombre }}. Hoy es {{ hoy_f|fecha_larga }}.</p></div>
+  {% if acciones %}<div class="acciones">{% for t, u in acciones %}<a class="btn {{ '' if loop.first else 'gris' }}" href="{{ u }}">{{ t }}</a>{% endfor %}</div>{% endif %}
+</div>
+
+<div class="metricas" aria-label="Resumen">
+  {% for t in tarjetas %}
+  {% if t.enlace %}<a class="metrica" href="{{ t.href }}">{% else %}<div class="metrica">{% endif %}
+    <span class="etiqueta">{{ t.titulo }}</span><span class="valor" style="font-size:{{ '1.1rem' if t.valor is string and t.valor|length > 8 else '' }}">{{ t.valor }}</span><span class="variacion igual">{{ t.detalle }}</span>
+  {% if t.enlace %}</a>{% else %}</div>{% endif %}
+  {% endfor %}
+</div>
+
+<div class="rejilla">
+  {% if reparto is not none %}
+  <section class="bloque" aria-labelledby="b-reparto">
+    <h2 id="b-reparto">Reparto de hoy</h2>
+    {% for r in reparto %}
+    <div style="border-top:1px solid var(--borde);padding:8px 0">
+      <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><strong>{{ r.ruta }}</strong><span class="insignia {{ {'en ruta': 'info', 'terminado': 'ok', 'aprobado': 'ok', 'borrador': 'aviso'}.get(r.estado, 'error') }}">{{ r.estado }}</span></div>
+      {% if r.plan %}
+      <small>{{ r.paradas }} paradas · {{ r.cajas }} cajas · salida {{ r.salida_real or r.salida }} · fin estimado {{ r.fin }}</small>
+      <div class="barra-fondo" style="margin:6px 0" role="progressbar" aria-valuemin="0" aria-valuemax="{{ r.paradas }}" aria-valuenow="{{ r.hechas }}" aria-label="Paradas hechas"><div class="barra" style="width:{{ (100 * r.hechas / r.paradas)|round|int if r.paradas else 0 }}%;background:var(--verde)"></div></div>
+      <small>{{ r.hechas }} de {{ r.paradas }} paradas hechas</small>
+      <div class="acciones" style="margin:6px 0 0">
+        <a class="btn gris" href="/rutas/replay?plan={{ r.plan.id }}">Replay</a><a class="btn gris" href="/rutas/vivo">En vivo</a>
+        {% if r.plan.estado != 'borrador' %}<a class="btn gris" href="/rutas/pantalla?fecha={{ hoy_f.isoformat() }}&ruta={{ r.ruta }}">QR conductor</a><a class="btn gris" href="/rutas/hoja/{{ r.plan.id }}">Hoja impresa</a>{% endif %}
+      </div>
+      {% else %}<small class="muted">Sin plan para hoy.</small>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if manana is not none %}
+  <section class="bloque" aria-labelledby="b-manana">
+    <h2 id="b-manana">Mañana · {{ manana.fecha|fecha }}</h2>
+    {% for r in manana.rutas %}
+    <p><strong>{{ r.ruta }}</strong>: {{ r.pedidos }} pedidos confirmados · <span class="{{ 'rojo-txt' if r.cajas > r.capacidad else '' }}">{{ r.cajas }} de {{ r.capacidad }} cajas</span> <span class="insignia supuesto" title="Valor provisional, pendiente de dato real">supuesto</span>
+      {% if r.plan %} · plan {{ r.plan.estado }}{% endif %}</p>
+    {% endfor %}
+    <p>{{ manana.llamar|length }} clientes a los que llamar antes de las {{ manana.corte }}.</p>
+    <div class="acciones"><a class="btn {{ '' if puede_plan else 'gris' }}" href="/rutas/planificar?fecha={{ manana.fecha.isoformat() }}">{{ 'Generar plan' if puede_plan else 'Ver el planificador' }}</a></div>
+  </section>
+  {% endif %}
+
+  {% if pedidos_b is not none %}
+  <section class="bloque" aria-labelledby="b-pedidos">
+    <h2 id="b-pedidos">Pedidos</h2>
+    <div class="metricas" style="margin:0">
+      <a class="metrica" href="/pedidos?estado=pendiente_validacion"><span class="valor">{{ pedidos_b.por_validar }}</span><span class="etiqueta">por validar</span></a>
+      <a class="metrica" href="/pedidos?estado=incidencia"><span class="valor">{{ pedidos_b.con_incidencia }}</span><span class="etiqueta">con incidencia</span></a>
+      <div class="metrica"><span class="valor">—</span><span class="etiqueta">pendientes de stock</span><span class="variacion igual">sin control de existencias en esta versión</span></div>
+      <a class="metrica" href="/pedidos?fecha={{ hoy_f.isoformat() }}&estado=entregado"><span class="valor">{{ pedidos_b.entregados_hoy }}</span><span class="etiqueta">entregados hoy</span></a>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if llamadas_b is not none %}
+  <section class="bloque" aria-labelledby="b-llamadas">
+    <h2 id="b-llamadas">Llamadas y bandeja</h2>
+    <ul>
+      <li><a href="/llamadas">{{ llamadas_b.por_revisar }} llamadas por revisar</a></li>
+      <li>{{ llamadas_b.como_pedido }} detectadas como pedido</li>
+      <li>{{ llamadas_b.sin_clasificar }} sin clasificar</li>
+      <li>{% if user.rol == 'administracion' %}<a href="/pedidos/bandeja">{{ llamadas_b.bandeja }} mensajes en la bandeja</a>{% else %}{{ llamadas_b.bandeja }} mensajes en la bandeja{% endif %}</li>
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if clientes_b is not none %}
+  <section class="bloque" aria-labelledby="b-clientes">
+    <h2 id="b-clientes">Clientes</h2>
+    <p>{{ clientes_b.n_atrasados }} sin pedir por encima de su ciclo habitual (+50 %) · {{ clientes_b.riesgo }} en riesgo de abandono · {{ clientes_b.altas }} altas pendientes</p>
+    {% if clientes_b.atrasados %}
+    <ul class="lista-limpia">
+      {% for c in clientes_b.atrasados %}
+      <li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--borde)">
+        <span><a href="/clientes-360/{{ c.codigo }}">{{ c.nombre }}</a><br><small class="muted">{{ c.dias }} días sin pedir · suele pedir cada {{ c.ciclo|num(0) }}</small></span>
+        <form method="post" action="/clientes/tareas/nueva"><input type="hidden" name="cliente" value="{{ c.codigo }}"><button type="submit" class="gris">Crear tarea de llamada</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="bloque" aria-labelledby="b-avisos">
+    <h2 id="b-avisos">Avisos</h2>
+    {% for a in avisos_panel %}<a class="aviso {{ 'error' if a.gravedad == 'error' else ('info' if a.gravedad == 'info' else '') }}" style="display:block;text-decoration:none;color:inherit" href="{{ a.url }}">{{ a.texto }}</a>{% else %}<p class="muted">Sin avisos pendientes.</p>{% endfor %}
+  </section>
+
+  {% if motor_b is not none %}
+  <section class="bloque" aria-labelledby="b-motor">
+    <h2 id="b-motor">Motor de rutas</h2>
+    <p>Campeón: <code>{{ motor_b.campeon }}</code></p>
+    <p>Entrenamiento: {% if motor_b.entrenador.en_marcha %}<span class="insignia info">en marcha</span> ciclo {{ motor_b.entrenador.ciclo }} · {{ motor_b.entrenador.etapa }}{% else %}<span class="insignia aviso">parado</span>{% endif %}</p>
+    {% if motor_b.aspirante %}<div class="aviso info">Hay un aspirante (<code>{{ motor_b.aspirante }}</code>): revísalo antes de promoverlo.</div>{% endif %}
+    <a class="btn gris" href="/motor">Abrir el motor</a>
+  </section>
+  {% endif %}
+
+  {% if semana %}
+  <section class="bloque" aria-labelledby="b-semana">
+    <h2 id="b-semana">Semana <span class="insignia simulado" title="Calculado sobre los datos de demostración">simulado</span></h2>
+    <div class="metricas" style="margin:0">
+      {% for titulo, svg, ultimo, unidad in semana.graficos %}
+      <div class="metrica"><span class="etiqueta">{{ titulo }}</span>{{ svg }}<span class="variacion igual">último día: {{ ultimo if ultimo is not none else '—' }}{{ unidad }}</span></div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

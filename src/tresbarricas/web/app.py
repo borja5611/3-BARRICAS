@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import audit, auth, db, utils
-from . import routes_auth, routes_customers, routes_insights, routes_documents, routes_driver, routes_notify, routes_inbox, routes_internal, routes_orders, routes_portal, routes_public, routes_routes, routes_v3_captacion, routes_v3_llamadas, routes_v3_motor, routes_v3_organizar, routes_v3_redireccion, routes_v3_rutas, routes_panel, routes_acceso, routes_v4_replay, routes_v4_conductor, routes_v4_vivo
+from . import routes_auth, routes_customers, routes_insights, routes_documents, routes_driver, routes_notify, routes_inbox, routes_internal, routes_orders, routes_portal, routes_public, routes_routes, routes_v3_captacion, routes_v3_llamadas, routes_v3_motor, routes_v3_organizar, routes_v3_redireccion, routes_v3_rutas, routes_panel, routes_acceso, routes_v4_replay, routes_v4_conductor, routes_v4_vivo, routes_v4_pedidos, routes_v4_planificador, routes_v4_almacen, routes_v4_inicio
 from .templating import STATIC_DIR, render
 
 log = logging.getLogger("tresbarricas")
@@ -58,7 +58,11 @@ app.include_router(routes_acceso.router)
 app.include_router(routes_v4_replay.router)
 app.include_router(routes_v4_conductor.router)
 app.include_router(routes_v4_vivo.router)
+app.include_router(routes_v4_planificador.router)
+app.include_router(routes_v4_almacen.router)
 routes_v4_conductor.montar_visor(app)
+app.include_router(routes_v4_inicio.router)  # antes que routes_internal: Centro de mando
+app.include_router(routes_v4_pedidos.router)  # antes que routes_orders: tapa la lista v2 y /pedidos/nuevo
 app.include_router(routes_internal.router)
 app.include_router(routes_public.router)
 app.include_router(routes_documents.router)
