@@ -45,7 +45,7 @@ PATRONES_MES = [
     (re.compile(r"(?<!\d)(\d{4})[-_.](\d{1,2})(?!\d)"), "aaaa_mm"),
     (re.compile(r"(?<!\d)(20\d{2})(\d{2})(?!\d)"), "aaaamm"),
     (re.compile(r"([a-záéíóú]+)[-_ .]?(\d{4})", re.IGNORECASE), "texto_aaaa"),
-    (re.compile(r"(\d{4})[-_ .]?([a-záéíóú]+)", re.IGNORECASE), "aaaa_texto"),
+    (re.compile(r"(\d{4})[-_ .]{0,3}([a-záéíóú]+)", re.IGNORECASE), "aaaa_texto"),
 ]
 
 
@@ -110,7 +110,8 @@ def recursos_mensuales() -> list[tuple[str, str]]:
         url = res.get("url") or ""
         if (res.get("format") or "").upper() != "ZIP" and not url.lower().endswith(".zip"):
             continue
-        mes = mes_de_nombre(url)
+        # Los ZIP antiguos (208627-N-…zip) no llevan la fecha en la URL, sino en la descripción («… Diciembre 2022»).
+        mes = mes_de_nombre(url) or mes_de_nombre(res.get("description") or "") or mes_de_nombre(res.get("name") or "")
         if mes:
             out.append((mes, url))
         else:
