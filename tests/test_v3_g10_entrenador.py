@@ -106,7 +106,8 @@ def test_pantalla_motor_y_promocion_manual(mundo_login, mundo):
     c = mundo_login("gerencia")
     r = c.get("/motor")
     assert r.status_code == 200
-    for t in ["Qué aprende y qué no", "Un optimizador exacto/heurístico es mejor que una red neuronal para 10–15 paradas", "Coste semanal esperado", "Error medio de llegada", "Calendario: clientes × días"]:
+    # v4 (H10): gráficas por tiempo con coste operativo y error de llegada con el perfil de producción
+    for t in ["Qué aprende y qué no", "Un optimizador exacto/heurístico es mejor que una red neuronal para 10–15 paradas", "Coste operativo del mejor calendario", "Error de llegada", "Calendario: clientes × días"]:
         assert t in r.text, t
     assert mundo_login("almacen").get("/motor").status_code == 403
     # Aspirante con un cliente que cambia de día

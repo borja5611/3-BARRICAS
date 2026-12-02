@@ -1,0 +1,149 @@
+{% extends "interno/base.html" %}
+{% block title %}Motor de rutas{% endblock %}
+{% block head %}
+<style>
+  .semaforo { display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-radius: var(--radio); border: 1px solid var(--borde); }
+  .semaforo .luz { flex: none; width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 -3px 6px rgba(0,0,0,.2); }
+  .semaforo.verde { background: #ecf6ef; } .semaforo.verde .luz { background: var(--verde); }
+  .semaforo.ambar { background: #fdf7ea; } .semaforo.ambar .luz { background: #e0a224; }
+  .semaforo.rojo { background: #fcecea; } .semaforo.rojo .luz { background: var(--rojo); }
+  .semaforo p { margin: 0; font-size: 1.08rem; font-weight: 600; }
+  .estado-entreno { display: grid; gap: 6px; }
+  .progreso { height: 10px; background: var(--vino-suave); border-radius: 5px; overflow: hidden; }
+  .progreso span { display: block; height: 100%; background: var(--vino); }
+  .checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  .checks li { display: flex; gap: 8px; align-items: baseline; }
+  .checks .si { color: var(--verde); font-weight: 800; } .checks .no { color: var(--rojo); font-weight: 800; }
+  .graficas { display: grid; gap: var(--espacio-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+  .curva { width: 100%; height: auto; }
+  .calendario-mapa td.cal { text-align: center; width: 2.2rem; }
+  .cal.ambos { color: #1f5f8b; } .cal.nuevo { color: #d08a00; background: #fff4dc; } .cal.quitado { color: #c0392b; background: #fbeaea; }
+  .refs td small { color: var(--secundario); display: block; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="cabecera-pagina">
+  <div><h1>Motor de rutas</h1><p>Lo que aprende el motor, si de verdad mejora y qué haría falta para promoverlo. La IA propone; tú decides.</p></div>
+</div>
+
+<section class="bloque estado-entreno" aria-labelledby="t-estado">
+  <h2 id="t-estado">Entrenamiento
+    <span class="insignia {{ {'en marcha': 'info', 'colgado': 'error', 'parado': 'aviso'}.get(estado.situacion, 'aviso') }}">{{ estado.situacion }}</span></h2>
+  {% if estado.situacion != 'parado' %}
+    <p>Ciclo <strong>{{ estado.ciclo }}</strong> · etapa <strong>{{ estado.etapa }}</strong> · modo <code>{{ estado.modo or '--horas' }}</code> · sesión {{ estado.sesion or '—' }}</p>
+    <div class="progreso" role="progressbar" aria-label="Progreso de la etapa" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ((estado.progreso_etapa or 0) * 100)|round|int }}"><span style="width:{{ ((estado.progreso_etapa or 0) * 100)|round|int }}%"></span></div>
+    <p class="muted">{{ estado.horas_hechas|num(1) }} h hechas · {{ estado.horas_restantes|num(1) }} h como máximo por delante</p>
+  {% else %}
+    <p>No hay ningún entrenamiento en marcha. Para lanzarlo (en una ventana de PowerShell, con el entorno activado):</p>
+    <p><code>{{ comando }}</code></p>
+    <p class="muted">Con <code>--hasta-estancar</code> para solo cuando ya no hay nada que aprender. Mientras entrena no ejecutes comandos que recreen bases.</p>
+  {% endif %}
+</section>
+
+<section class="semaforo {{ semaforo.color }}" aria-labelledby="t-aprende" role="status">
+  <span class="luz" aria-hidden="true"></span>
+  <div><h2 id="t-aprende" style="margin:0 0 4px;font-size:.9rem;color:var(--secundario)">¿Está aprendiendo?</h2><p>{{ semaforo.texto }}</p></div>
+</section>
+
+<section class="bloque" style="margin-top:var(--espacio-4)" aria-labelledby="t-datos">
+  <h2 id="t-datos">Datos</h2>
+  <p><strong>Tramos reales: {{ datos.reales }}</strong> (entregas: {{ datos.entregas }}, GPS: {{ datos.gps }}) · sintéticos: {{ datos.sinteticos }} <span class="insignia simulado" title="Tramos fabricados para validar el método">simulado</span></p>
+  {% if datos.reales < datos.umbral %}<div class="aviso">Todavía no hay datos reales suficientes. El entrenamiento solo comprueba que el método funciona.</div>{% endif %}
+  <p class="muted">Los tramos sintéticos son una simulación para validar el método: perfil de Madrid × un sesgo inyectado (interior de la M-30 de 08:00 a 09:30 ×1,25; fuera de la M-50 ×0,90) × ruido. Se regeneran con <code>python tasks.py regenerar-tramos-sinteticos</code>.</p>
+  <p>Último perfil de tráfico: <code>{{ datos.perfil }}</code> (huella {{ datos.huella }}){% if datos.meses %} · meses: {{ datos.meses|join(', ') }}{% endif %}. Perfil del campeón: <code>{{ (campeon.componentes_json or {}).get('perfil_trafico') if campeon else '—' }}</code>.</p>
+  {% if demanda_tipo %}<p>Demanda: {{ demanda_tipo }}.</p>{% endif %}
+</section>
+
+<section class="bloque" aria-labelledby="t-refs">
+  <h2 id="t-refs">Referencias <span class="insignia supuesto" title="El coste usa parámetros provisionales (€/km, €/hora)">supuesto</span></h2>
+  {% if referencias and referencias.filas %}
+  <p class="muted">Semanas históricas retenidas ({{ referencias.semanas|join(', ') }}), mismos pedidos para todos. Diferencias frente al campeón con su intervalo del 95 % (bootstrap pareado por ruta-día). El ahorro de referencia es frente al vecino más cercano sin intercambios.</p>
+  <div class="tabla-scroll"><table class="refs tarjetas">
+    <thead><tr><th>Orden</th><th class="num">Km por ruta-día</th><th class="num">Minutos de jornada</th><th class="num">Ventanas incumplidas</th><th class="num">Coste operativo (€)</th><th class="num">Error de llegada (min)</th><th class="num">Rutas-día</th></tr></thead>
+    <tbody>
+    {% for f in referencias.filas %}
+      <tr><td data-label="Orden"><strong>{{ f.nombre }}</strong>{% if f.simulado %} <span class="insignia simulado" title="El orden habitual de la demo es simulado">simulado</span>{% endif %}</td>
+      {% for k in ['km', 'minutos', 'ventanas', 'coste'] %}
+        <td data-label="{{ {'km': 'Km', 'minutos': 'Minutos', 'ventanas': 'Ventanas', 'coste': 'Coste'}[k] }}" class="num">{{ f[k]|num(1) if f[k] is defined else '—' }}
+          {% if f['dif_' ~ k] is defined %}{% set d = f['dif_' ~ k] %}<small>{{ '+' if d.media >= 0 else '' }}{{ d.media|num(1) }} ({{ d.bajo|num(1) }} a {{ d.alto|num(1) }})</small>{% endif %}</td>
+      {% endfor %}
+        <td data-label="Error de llegada" class="num">{% if f.nombre == 'campeón' %}{{ (metricas.campeon or {}).mae_llegada_min|num(2) if (metricas.campeon or {}).mae_llegada_min is not none else '—' }}{% elif f.nombre == 'aspirante' %}{{ (metricas.aspirante or {}).mae_llegada_min|num(2) if (metricas.aspirante or {}).mae_llegada_min is not none else '—' }}{% else %}—{% endif %}</td>
+        <td data-label="Rutas-día" class="num">{{ f.rutas_dia }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="vacio"><strong>Aún no hay tabla de referencias.</strong>Se calcula en la etapa E6 de cada ciclo con las semanas históricas retenidas.</div>
+  {% endif %}
+</section>
+
+<section class="bloque" id="promocion" aria-labelledby="t-promo">
+  <h2 id="t-promo">Panel de promoción</h2>
+  {% if aspirante %}
+    <p>Aspirante <code>{{ aspirante.nombre }}</code> · {{ (aspirante.metricas_json or {}).motivo or '' }}</p>
+    <ul class="checks">{% for c in checks %}<li><span class="{{ 'si' if c.ok else 'no' }}" aria-hidden="true">{{ '✓' if c.ok else '✗' }}</span><span>{{ c.texto }}<span class="sr-only">: {{ 'cumple' if c.ok else 'no cumple' }}</span></span></li>{% endfor %}</ul>
+    <p style="margin-top:10px">{% if recomendado %}<span class="insignia ok">Recomendado</span>{% else %}<span class="insignia aviso">No recomendado</span> No se cumplen todas las comprobaciones.{% endif %}</p>
+    {% if clientes_a_llamar %}<details><summary>Clientes a los que llamar para cambiarles el día ({{ clientes_a_llamar|length }})</summary><ul>{% for x in clientes_a_llamar %}<li>{{ x.cliente }}: {{ x.antes|map('string')|join(',') }} → {{ x.despues|map('string')|join(',') }} (0 = lunes)</li>{% endfor %}</ul></details>{% endif %}
+    <form method="post" action="/motor/{{ aspirante.id }}/promover" class="form-row" style="margin-top:10px">
+      <div><label for="confirmacion">Para promover, escribe PROMOVER</label><input id="confirmacion" name="confirmacion" autocomplete="off" required pattern="PROMOVER"></div>
+      <div><button type="submit" class="{{ '' if recomendado else 'gris' }}">Promover aspirante</button></div>
+    </form>
+  {% else %}
+    <p class="muted">No hay aspirante. El entrenador solo lo crea si mejora de forma significativa.</p>
+  {% endif %}
+</section>
+
+<section class="bloque" aria-labelledby="t-graficas">
+  <h2 id="t-graficas">Evolución</h2>
+  <p class="muted">Eje horizontal: tiempo. Las líneas discontinuas separan sesiones de entrenamiento. Pasa el ratón por un punto para ver el valor y la sesión.</p>
+  <div class="graficas">{% for g in graficas %}<div>{{ g }}</div>{% endfor %}</div>
+</section>
+
+<section class="bloque" aria-labelledby="t-cal">
+  <h2 id="t-cal">Calendario: clientes × días <span class="badge {{ 'ambar' if cambios else 'gris' }}">{{ cambios }} cambian</span></h2>
+  <details><summary>Ver el calendario</summary>
+  <div class="tabla-scroll"><table class="calendario-mapa">
+    <thead><tr><th>Cliente</th><th>Ruta</th>{% for d in dias %}<th>{{ d }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for f in filas %}<tr class="{{ 'cambia' if f.cambia else '' }}"><td>{{ f.cliente }} · {{ f.nombre }}</td><td>{{ f.ruta }}</td>
+      {% for c in f.celdas %}<td class="cal {{ c }}">{{ {'ambos': '●', 'nuevo': '＋', 'quitado': '－'}.get(c, '') }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted">● día que se mantiene · ＋ día nuevo · － día que se pierde.</p>
+  </details>
+</section>
+
+<section class="bloque" aria-labelledby="t-versiones">
+  <h2 id="t-versiones">Versiones</h2>
+  <div class="tabla-scroll"><table class="tarjetas">
+    <thead><tr><th>Versión</th><th>Estado</th><th>Promovida</th><th></th></tr></thead>
+    <tbody>{% for v in versiones %}<tr>
+      <td data-label="Versión"><code>{{ v.nombre }}</code></td><td data-label="Estado"><span class="badge {{ {'campeon': 'verde', 'aspirante': 'ambar'}.get(v.estado, 'gris') }}">{{ v.estado }}</span></td>
+      <td data-label="Promovida">{{ (v.promovida_por ~ ' · ' ~ v.promovida_en.strftime('%d/%m/%Y %H:%M')) if v.promovida_en else '—' }}</td>
+      <td>{% if v.estado == 'retirado' and v.promovida_en %}<form method="post" action="/motor/{{ v.id }}/restaurar" data-confirm="¿Restaurar {{ v.nombre }}? Volverá a ser la campeona y su calendario se aplicará."><button type="submit" class="gris">Restaurar</button></form>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted">«Restaurar» solo aparece en versiones que ya fueron campeonas: un aspirante nunca promovido no se puede poner en producción sin pasar por el panel de promoción.</p>
+</section>
+
+<details class="bloque" id="ayuda">
+  <summary>Cómo leer esta pantalla</summary>
+  <h3>Entrenamiento</h3>
+  <p>«En marcha» si el proceso vive y ha dado señales (latido) hace menos de 5 minutos; «colgado» si vive pero no da señales; «parado» si no hay proceso. La barra es el avance de la etapa en curso.</p>
+  <h3>¿Está aprendiendo?</h3>
+  <p>Verde: hay un aspirante cuya mejora no se explica por azar (el límite inferior del intervalo del 95 % está por encima de cero, comparando campeón y aspirante con los mismos días). Ámbar: el entrenador funciona pero no encuentra nada mejor con los datos actuales; entrenar más no ayuda hasta que haya datos nuevos. Rojo: algo falla.</p>
+  <h3>Qué cuenta como coste</h3>
+  <p>El coste operativo son km y horas (parámetros provisionales). La penalización por cajas fuera de 30–35 y por cambiar clientes de día solo guía la búsqueda del calendario: nunca decide si un aspirante es mejor.</p>
+  <h3>Referencias</h3>
+  <p>El ahorro se mide frente al vecino más cercano sin intercambios, con los mismos pedidos. El «orden habitual» de la demo es simulado: se muestra solo como dato secundario.</p>
+  <h3>Promoción</h3>
+  <p>Solo con todas las comprobaciones en ✓ el panel dice «Recomendado». Promover exige escribir PROMOVER y queda en el registro de actividad.</p>
+  <h3>Qué aprende y qué no</h3>
+  <table><thead><tr><th>Qué</th><th>¿Aprende?</th><th>Cómo</th></tr></thead>
+    <tbody>
+      <tr><td>Tiempos de viaje</td><td>Sí, con datos reales</td><td>Perfil de Madrid + corrección por tramos (solo sobre el perfil con el que se aprendió y si mejora con intervalo &gt; 0)</td></tr>
+      <tr><td>Demanda por cliente</td><td>Sí, si mejora a la regla</td><td>Si el modelo no mejora a «pide si le toca con su tasa» y «cajas = su media», se usa la regla</td></tr>
+      <tr><td>Calendario de reparto</td><td>Sí (optimiza)</td><td>Recocido con semanas nuevas cada ciclo, máximo de clientes cambiados y confirmación en semanas no vistas</td></tr>
+      <tr><td>Parámetros del optimizador</td><td>Sí (ajusta)</td><td>Rejilla de segundos y parada sin mejora; solo cambia con mejora significativa</td></tr>
+      <tr><td>La ruta de un día concreto</td><td>No «aprende»</td><td>Un optimizador exacto/heurístico es mejor que una red neuronal para 10–15 paradas</td></tr>
+    </tbody></table>
+</details>
+{% endblock %}
