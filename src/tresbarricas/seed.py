@@ -221,6 +221,9 @@ def seed(reset: bool = False) -> dict[str, int]:
     db.create_all()
     with db.session_scope() as session:
         counts = load_masters(session)
+        from . import parametros_v4
+
+        parametros_v4.asegurar(session)
     return counts
 
 

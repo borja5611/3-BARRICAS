@@ -68,6 +68,47 @@ def _tunel(args) -> None:
     raise SystemExit(red.tunel(args.puerto))
 
 
+LEEME_VISOR = """Visor de la ruta del conductor · 3-BARRICAS
+===========================================
+
+Esta carpeta es una web estática SIN datos: ni clientes, ni claves, ni llamadas a la app. Los datos de
+cada ruta viajan dentro del QR, en el fragmento #d= de la URL, que el navegador no envía al servidor.
+
+Publicación en GitHub Pages (una sola vez)
+1. En GitHub, crea un repositorio PÚBLICO nuevo y separado llamado 3-barricas-visor (vacío).
+2. Sube el CONTENIDO de esta carpeta (dist/visor/) a la raíz de ese repositorio, en la rama principal.
+   Con git, desde esta carpeta:
+     git init
+     git add .
+     git commit -m "Visor de ruta"
+     git branch -M main
+     git remote add origin https://github.com/<usuario>/3-barricas-visor.git
+     git push -u origin main
+3. En el repositorio: Settings > Pages > Build and deployment > Source: «Deploy from a branch»,
+   Branch: main, carpeta / (root). Guarda.
+4. En uno o dos minutos la web queda en https://<usuario>.github.io/3-barricas-visor/
+5. En el panel: Ajustes > Acceso y enlaces > «URL del visor publicado», pega esa dirección y guarda
+   (o define BARRICAS_URL_VISOR). Desde ese momento el QR del conductor es uno solo y abre el visor.
+
+Para actualizar el visor: vuelve a ejecutar «python tasks.py visor-exportar» y sube los cambios.
+Alternativas equivalentes: Cloudflare Pages o Netlify, arrastrando esta carpeta.
+"""
+
+
+def _visor_exportar(args) -> None:
+    import shutil
+
+    from .config import PROJECT_ROOT
+
+    origen = PROJECT_ROOT / "visor"
+    destino = PROJECT_ROOT / "dist" / "visor"
+    destino.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(origen, destino, dirs_exist_ok=True)
+    (destino / "LEEME.txt").write_text(LEEME_VISOR, encoding="utf-8")
+    n = sum(1 for f in destino.rglob("*") if f.is_file())
+    print(f"Visor exportado en {destino} ({n} ficheros). Pasos de publicación en {destino / 'LEEME.txt'}")
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python tasks.py", description="Comandos de 3-BARRICAS v4")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -80,6 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("tunel", help="Túnel https con cloudflared (si está instalado)")
     s.add_argument("--puerto", type=int, default=8000)
     s.set_defaults(fn=_tunel)
+    sub.add_parser("visor-exportar", help="Copia el visor estático a dist/visor/ con los pasos de publicación").set_defaults(fn=_visor_exportar)
     args = p.parse_args(argv)
     args.fn(args)
     return 0

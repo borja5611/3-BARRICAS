@@ -43,13 +43,15 @@
   </section>
 </div>
 <section class="bloque" id="enlaces">
-  <h2>Enlaces de conductor activos</h2>
+  <h2>Enlaces de conductor activos
+    <form method="post" action="/ajustes/acceso/probar" class="inline-form"><button type="submit" class="gris">Probar enlace de conductor</button></form></h2>
+  <p class="muted">La prueba crea un enlace de 10 minutos con el último plan aprobado y lo abre.</p>
   {% block enlaces %}
   {% if enlaces %}
   <div class="tabla-scroll"><table class="tarjetas">
     <thead><tr><th>Ruta</th><th>Fecha</th><th>Creado</th><th>Caduca</th><th>Último uso</th><th></th></tr></thead>
     <tbody>{% for e in enlaces %}<tr>
-      <td data-label="Ruta">{{ e.ruta }}</td><td data-label="Fecha">{{ e.fecha }}</td><td data-label="Creado">{{ e.creado }}</td><td data-label="Caduca">{{ e.caduca }}</td><td data-label="Último uso">{{ e.ultimo_uso or '—' }}</td>
+      <td data-label="Ruta">{{ e.ruta }}{% if e.prueba %} <span class="insignia info">prueba</span>{% endif %}</td><td data-label="Fecha">{{ e.fecha }}</td><td data-label="Creado">{{ e.creado }}</td><td data-label="Caduca">{{ e.caduca }}</td><td data-label="Último uso">{{ e.ultimo_uso or '—' }}</td>
       <td><form method="post" action="/ajustes/acceso/enlaces/{{ e.id }}/revocar" data-confirm="¿Revocar este enlace? El conductor dejará de poder abrirlo."><button class="rojo" type="submit">Revocar</button></form></td>
     </tr>{% endfor %}</tbody>
   </table></div>

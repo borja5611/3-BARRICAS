@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="/static/replay.css">
 </head>
 <body class="replay-completo">
-{% if modo != 'pantalla' %}<p class="replay-volver"><a href="/rutas/mapa?fecha={{ fecha.isoformat() }}&ruta={{ ruta }}">← Volver al panel</a> · {{ ruta }} · {{ fecha|fecha_larga }}</p>{% endif %}
+{% if modo == 'conductor' %}<p class="replay-volver"><a href="{{ volver }}">← Volver a la ruta</a> · {{ ruta }} · {{ fecha|fecha_larga }}</p>
+{% elif modo != 'pantalla' %}<p class="replay-volver"><a href="/rutas/mapa?fecha={{ fecha.isoformat() }}&ruta={{ ruta }}">← Volver al panel</a> · {{ ruta }} · {{ fecha|fecha_larga }}</p>{% endif %}
 {% include "interno/_replay.html" %}
 <script src="/static/vendor/leaflet/leaflet.js"></script>
 <script src="/static/replay.js"></script>

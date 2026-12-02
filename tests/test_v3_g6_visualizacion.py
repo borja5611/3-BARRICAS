@@ -77,14 +77,15 @@ def test_geojson_del_plan_zbe_base_y_trafico(mundo_login, mundo):
 
 
 def test_pantalla_nave_con_orden_de_carga_y_qr(mundo_login, mundo):
-    _plan(mundo)
+    plan = _plan(mundo)
     c = mundo_login("almacen")
     r = c.get(f"/rutas/pantalla?fecha={DIA.isoformat()}&ruta=NORTE")
     assert r.status_code == 200
     assert "Orden de carga" in r.text and "FONDO DE LA FURGONETA" in r.text and "PUERTA" in r.text
     assert 'http-equiv="refresh" content="60"' in r.text
-    assert "/rutas/qr.png" in r.text and "© colaboradores de OpenStreetMap" in r.text
-    png = c.get("/rutas/qr.png")
+    # v4 (7.1): el QR va por plan y nunca apunta a localhost
+    assert f"/rutas/qr/{plan.id}/0.png" in r.text and "© colaboradores de OpenStreetMap" in r.text
+    png = c.get(f"/rutas/qr/{plan.id}/0.png")
     assert png.status_code == 200 and png.headers["content-type"] == "image/png" and png.content[:8] == b"\x89PNG\r\n\x1a\n"
 
 

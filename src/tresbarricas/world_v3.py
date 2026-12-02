@@ -189,6 +189,9 @@ def _nombre_calle(g, nodo: int) -> str:
 def crear_maestros(session: Session) -> None:
     seed.load_masters(session, solo={"tarifa", "forma_pago", "bodega", "articulo", "vehiculo", "parametro"})
     asegurar_parametros_v3(session)
+    from . import parametros_v4
+
+    parametros_v4.asegurar(session)
     capacidad = int(float(utils.param(session, "capacidad_furgoneta_cajas", "60")))
     for v in session.scalars(select(Vehiculo)):
         v.capacidad_cajas = capacidad

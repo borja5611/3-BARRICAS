@@ -311,6 +311,10 @@ def aprobar(session: Session, plan: PlanV3, usuario: str) -> int:
     data["plan_reparto_id"] = v2.id
     plan.kpis_json = data
     audit.log(session, usuario, "aprobar_plan_v3", f"plan_v3:{plan.id}", fecha=plan.fecha.isoformat(), ruta=plan.ruta_codigo, avisos=avisos)
+    # v4 (7.5): al aprobar se crea el enlace firmado del conductor (capa B) y, con él, el QR
+    from . import enlaces
+
+    enlaces.crear(session, plan, usuario)
     return avisos
 
 

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6b1e2e">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Ruta del día · 3-BARRICAS</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icono.svg">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="visor.css">
+</head>
+<body>
+<header class="cab">
+  <div class="cab-titulo" id="titulo">Ruta del día</div>
+  <div class="cab-progreso" id="progreso" aria-live="polite"></div>
+</header>
+<main id="app" class="app">
+  <section id="vacio" class="tarjeta" hidden>
+    <h1>Escanea el QR de la ruta</h1>
+    <p>Abre la cámara del móvil y escanea el código QR que te da la oficina. La ruta queda guardada en el móvil y funciona sin cobertura.</p>
+  </section>
+  <div id="avisos"></div>
+  <section id="siguiente" class="tarjeta siguiente" hidden aria-labelledby="sig-nombre"></section>
+  <section id="tramo" class="tarjeta" hidden>
+    <a id="tramo-google" class="boton grande ancho" target="_blank" rel="noopener">Navegar las próximas 4 paradas en Google Maps</a>
+    <p class="ayuda">Conecta el móvil al coche antes de pulsar Navegar: Google Maps, Waze y Apple Maps se ven en Android Auto y CarPlay.</p>
+  </section>
+  <section class="tarjeta" id="bloque-mapa" hidden>
+    <div class="fila-tit"><h2>Mapa</h2><button type="button" id="mi-posicion" class="boton sec">Mostrar mi posición</button></div>
+    <div id="mapa" class="mapa" role="region" aria-label="Mapa de las paradas"></div>
+  </section>
+  <section class="tarjeta" id="bloque-lista" hidden>
+    <h2>Paradas</h2>
+    <ol id="lista" class="lista"></ol>
+  </section>
+  <section class="tarjeta" id="bloque-central" hidden></section>
+  <section class="tarjeta" id="cierre" hidden></section>
+</main>
+<dialog id="dlg-entrega" class="dlg">
+  <form method="dialog" id="form-entrega">
+    <h2 id="dlg-titulo">Entregada</h2>
+    <div id="dlg-cuerpo"></div>
+    <div class="fila-botones"><button value="no" class="boton sec">Cancelar</button><button value="si" class="boton" id="dlg-ok">Guardar</button></div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<noscript><p class="tarjeta">El visor necesita JavaScript.</p></noscript>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="qr.js"></script>
+<script src="visor.js"></script>
+</body>
+</html>

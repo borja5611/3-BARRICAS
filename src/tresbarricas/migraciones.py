@@ -59,6 +59,19 @@ def aplicar(engine: Engine, forzar: bool = False) -> list[str]:
                 tipo = col.type.compile(dialect=engine.dialect)
                 con.execute(text(f'ALTER TABLE "{tabla.name}" ADD COLUMN "{col.name}" {tipo}{_default_sql(col)}'))
                 cambios.append(f"columna {tabla.name}.{col.name}")
+    # Parámetros nuevos (filas, no esquema): solo en bases ya sembradas
+    try:
+        from sqlalchemy.orm import Session
+
+        from . import parametros_v4
+
+        with Session(engine) as s:
+            if s.execute(text("SELECT COUNT(*) FROM parametro")).scalar():
+                if parametros_v4.asegurar(s):
+                    cambios.append("parámetros v4")
+                s.commit()
+    except Exception:  # noqa: BLE001
+        log.exception("No se han podido añadir los parámetros v4")
     if cambios:
         log.info("Migración aditiva: %s", ", ".join(cambios))
     _hechas.add(clave)

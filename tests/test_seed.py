@@ -28,7 +28,7 @@ def test_semilla_cantidades(session):
     assert _count(session, Zona) == 9
     assert _count(session, ZonaDia) == 16
     assert _count(session, Vehiculo) == 3
-    assert _count(session, Parametro) == 17
+    assert _count(session, Parametro) == 17 + 8  # v4 (sección 17): 8 parámetros nuevos
     assert _count(session, Usuario) == 10
 
 

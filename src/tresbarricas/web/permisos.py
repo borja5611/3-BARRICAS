@@ -86,6 +86,7 @@ PERMISOS: list[Seccion] = [
     Seccion("/rutas/escenarios", "Escenarios (antiguo)", (G, AL), pagina=False),
     Seccion("/rutas/modelo", "Modelo de tiempos (antiguo)", (AL,), pagina=False),
     Seccion("/rutas/qr.png", "Código QR del conductor", (G, AL), pagina=False),
+    Seccion("/rutas/qr", "Código QR del conductor", (G, AL), pagina=False),
     Seccion("/motor/validar", "Validar el motor", (G,)),
     Seccion("/llamadas/subir", "Subir una llamada", (A,)),
     Seccion("/llamadas/aviso", "Locución de llamadas", (A, G)),

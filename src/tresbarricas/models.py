@@ -655,3 +655,23 @@ class Prospecto(Base):
     desvio_min: Mapped[float | None] = mapped_column(Float, nullable=True)
     estado: Mapped[str] = mapped_column(String(16), default="nuevo")  # nuevo | contactado | descartado | cliente
     nota: Mapped[str] = mapped_column(Text, default="")
+
+
+# ---------------------------------------------------------------------------
+# v4 · Panel, QR del conductor, entregas y GPS (sección 18: tablas nuevas)
+# ---------------------------------------------------------------------------
+
+
+class EnlaceConductor(Base):
+    """Enlace firmado del conductor (7.5). Se guarda el SHA-256 del token, nunca el token."""
+
+    __tablename__ = "enlace_conductor"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plan_v3.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), index=True)
+    creado_ts: Mapped[float] = mapped_column(Float)
+    caduca_ts: Mapped[float] = mapped_column(Float)
+    revocado_ts: Mapped[float | None] = mapped_column(Float, nullable=True)
+    creado_por: Mapped[str] = mapped_column(String(32))
+    ultimo_uso_ts: Mapped[float | None] = mapped_column(Float, nullable=True)
+    prueba: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="refresh" content="60">
   <title>Pantalla de la nave · {{ ruta }} · 3-BARRICAS</title>
   <meta name="robots" content="noindex">
@@ -43,9 +43,15 @@
   <section class="rp-lateral">
     <h2>Avisos</h2>
     {% if out and out.avisos %}{% for a in out.avisos %}<p class="rp-aviso">{{ a }}</p>{% endfor %}{% else %}<p>Sin avisos: carga en una vuelta, sin ZBE y ventanas en hora.</p>{% endif %}
-    <h2>Hoja en el móvil</h2>
-    <img src="/rutas/qr.png" alt="Código QR que abre la hoja del conductor" class="rp-qr" width="220" height="220">
-    <p class="rp-url">{{ url_conductor }}</p>
+    <h2>Ruta en el móvil del conductor</h2>
+    {% if guardado and qr %}
+      {% for titulo in qr.titulo %}{% if loop.index0 < 6 %}
+      <figure class="rp-qr-fig"><img src="/rutas/qr/{{ guardado.id }}/{{ loop.index0 }}.png" alt="Código QR: {{ titulo }}" class="rp-qr" width="220" height="220"><figcaption>{{ titulo }}</figcaption></figure>
+      {% endif %}{% endfor %}
+      {% if qr.capa == 'C' %}<p class="rp-aviso">{{ qr.aviso }}</p><p><a href="/rutas/hoja/{{ guardado.id }}">Hoja impresa con todos los tramos</a></p>{% endif %}
+      <p class="rp-url">Escanéalo con la cámara: funciona con datos móviles y sin wifi.</p>
+      {% if qr.url_red_local %}<p class="rp-url" style="font-size:.8rem">Solo pruebas en la wifi de la nave: {{ qr.url_red_local }}</p>{% endif %}
+    {% else %}<p>Guarda el plan en el planificador para generar el QR.</p>{% endif %}
   </section>
 </main>
 <footer class="rm-atribucion rp-pie">{{ atribucion_osm }} · {{ atribucion_madrid }} · Se actualiza cada 60 s</footer>

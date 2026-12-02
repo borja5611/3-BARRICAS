@@ -1,0 +1,50 @@
+{% extends "interno/base.html" %}
+{% block title %}Hoja de ruta {{ plan.ruta_codigo }} · {{ plan.fecha|fecha }}{% endblock %}
+{% block head %}
+<style>
+  .hoja h1 { margin-bottom: .2rem; }
+  .hoja table { font-size: .92rem; }
+  .qr-tramos { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+  .qr-tramo { border: 1px solid var(--borde); border-radius: 10px; padding: 10px; text-align: center; break-inside: avoid; background: #fff; }
+  .qr-tramo img { width: 5cm; height: 5cm; image-rendering: pixelated; }
+  .qr-principal img { width: 6cm; height: 6cm; image-rendering: pixelated; }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    .no-imprimir { display: none !important; }
+    .hoja { font-size: 11pt; }
+    .qr-tramos { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="hoja">
+  <div class="cabecera-pagina">
+    <div><h1>Ruta {{ plan.ruta_codigo }} · {{ plan.fecha|fecha_larga }}</h1><p>{{ out.vehiculo_nombre }} · salida de Algete {{ out.salida }} · fin previsto {{ out.kpis.fin }} · {{ out.kpis.paradas }} paradas · {{ out.kpis.cajas }} cajas · {{ out.kpis.km|num(0) }} km</p></div>
+    <div class="acciones no-imprimir"><button type="button" data-imprimir>Imprimir</button><a class="btn gris" href="/rutas/pantalla?fecha={{ plan.fecha.isoformat() }}&ruta={{ plan.ruta_codigo }}">Pantalla de la nave</a></div>
+  </div>
+  {% if principal %}
+  <section class="bloque qr-principal" style="text-align:center">
+    <h2>QR de la ruta {% if capa == 'A' %}<span class="insignia ok">Visor</span>{% else %}<span class="insignia info">Enlace</span>{% endif %}</h2>
+    {% for titulo, img in principal %}<figure style="display:inline-block;margin:0 12px"><img src="{{ img }}" alt="{{ titulo }}"><figcaption>{{ titulo }}</figcaption></figure>{% endfor %}
+    <p class="muted">Escanéalo con la cámara del móvil: lista de paradas, mapa y navegación. Funciona sin wifi.</p>
+  </section>
+  {% endif %}
+  <table class="tarjetas">
+    <thead><tr><th>N.º</th><th>Cliente</th><th>Llegada</th><th>Ventana</th><th class="num">Cajas</th><th>Acceso</th></tr></thead>
+    <tbody>
+      {% for p in out.paradas %}
+      <tr><td data-label="N.º"><strong>{{ p.orden }}</strong></td><td data-label="Cliente">{{ p.nombre }}{% if p.zbe %} <span class="insignia aviso">ZBE</span>{% endif %}</td>
+        <td data-label="Llegada">{{ p.llegada }}</td><td data-label="Ventana">{{ p.ventana }}</td><td data-label="Cajas" class="num">{{ p.cajas }}</td><td data-label="Acceso"></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <h2 style="margin-top:1rem">Google Maps por tramos (respaldo en papel)</h2>
+  <p class="muted">Cada QR abre Google Maps con 4 paradas (3 intermedias + destino) desde donde esté el conductor. Conecta el móvil al coche antes de pulsar Navegar.</p>
+  <div class="qr-tramos">
+    {% for t, img in tramos %}
+    <div class="qr-tramo"><img src="{{ img }}" alt="Código QR del tramo {{ t.numero }}"><div><strong>Tramo {{ t.numero }} · paradas {{ t.desde }}–{{ t.hasta }}</strong></div>
+      <small>{% for p in t.paradas %}{{ p.orden }}. {{ p.nombre }}{% if not loop.last %} · {% endif %}{% endfor %}</small></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

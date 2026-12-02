@@ -165,9 +165,21 @@ def pantalla(
         rutas=_rutas(session),
         nombres=nombres,
         url_conductor=f"{_base_url()}/conductor",
+        qr=_eleccion_qr(session, guardado, request),
         atribucion_osm=ATRIBUCION_OSM,
         atribucion_madrid=ATRIBUCION_MADRID,
     )
+
+
+def _eleccion_qr(session: Session, plan, request: Request):
+    if plan is None:
+        return None
+    from .routes_v4_conductor import eleccion
+
+    try:
+        return eleccion(session, plan, request)
+    except Exception:  # noqa: BLE001 - la pantalla nunca se rompe por el QR
+        return None
 
 
 def _base_url() -> str:
@@ -186,8 +198,13 @@ def qr_png(texto: str) -> bytes:
 
 
 @router.get("/rutas/qr.png")
-def qr(user: Usuario = Depends(auth.require_roles("gerencia", "almacen"))):
-    return Response(qr_png(f"{_base_url()}/conductor"), media_type="image/png")
+def qr(plan: int = 0, user: Usuario = Depends(auth.require_roles("gerencia", "almacen"))):
+    """v4: el QR a /conductor con localhost no sirve en un móvil. Se redirige al QR elegido del plan (7.1)."""
+    from fastapi.responses import RedirectResponse
+
+    if not plan:
+        raise HTTPException(404, "Indica el plan: el QR del conductor se genera por plan.")
+    return RedirectResponse(f"/rutas/qr/{plan}/0.png", status_code=307)
 
 
 # ---------------------------------------------------------------------------

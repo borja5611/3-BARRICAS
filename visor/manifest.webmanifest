@@ -1,0 +1,12 @@
+{
+  "name": "Ruta del día · 3-BARRICAS",
+  "short_name": "Ruta 3B",
+  "description": "Visor de la ruta del conductor. Los datos llegan en el QR y se quedan en el móvil.",
+  "lang": "es-ES",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fafaf7",
+  "theme_color": "#6b1e2e",
+  "icons": [{ "src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

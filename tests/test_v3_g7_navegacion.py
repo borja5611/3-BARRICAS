@@ -67,8 +67,15 @@ def test_gpx_y_kml_validos(mundo_login, mundo):
     assert mundo_login("almacen").get(f"/rutas/plan/{plan.id}.kml").status_code == 200
 
 
-def test_qr_png(mundo_login):
-    r = mundo_login("almacen").get("/rutas/qr.png")
+def test_qr_png(mundo_login, mundo):
+    # v4 (7.1): el QR se genera por plan; /rutas/qr.png?plan= redirige al elegido
+    from datetime import date
+
+    from tresbarricas.routing_v3 import planes
+
+    plan = planes.calcular(mundo, date(2026, 12, 1), "NORTE", "almacen", segundos=1.0)
+    mundo.commit()
+    r = mundo_login("almacen").get(f"/rutas/qr.png?plan={plan.id}")
     img = Image.open(io.BytesIO(r.content))
     assert img.format == "PNG" and img.size[0] == img.size[1]
 
