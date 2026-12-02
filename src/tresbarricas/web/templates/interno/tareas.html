@@ -10,17 +10,17 @@
   {% endfor %}
 </div>
 <div class="tabla-scroll">
-<table>
+<table class="tarjetas">
   <thead><tr><th>Cliente</th><th>Tipo</th><th>Motivo</th><th>Creada</th><th>Estado</th><th></th></tr></thead>
   <tbody>
   {% for t in tareas %}
     <tr>
-      <td>{% if t.cliente_codigo %}<a href="/clientes-360/{{ t.cliente_codigo }}">{{ t.cliente_codigo }} · {{ nombres.get(t.cliente_codigo, '') }}</a>{% else %}<a href="/altas">Solicitud web</a>{% endif %}</td>
-      <td>{{ t.tipo }}</td>
-      <td>{{ t.motivo }}{% if t.nota %}<br><small class="muted">Nota: {{ t.nota }}</small>{% endif %}</td>
-      <td>{{ t.creada_en|fecha }}</td>
-      <td><span class="badge {{ t.estado|badge }}">{{ t.estado }}</span></td>
-      <td>
+      <td data-label="Cliente">{% if t.cliente_codigo %}<a href="/clientes-360/{{ t.cliente_codigo }}">{{ t.cliente_codigo }} · {{ nombres.get(t.cliente_codigo, '') }}</a>{% else %}<a href="/altas">Solicitud web</a>{% endif %}</td>
+      <td data-label="Tipo">{{ t.tipo }}</td>
+      <td data-label="Motivo">{{ t.motivo }}{% if t.nota %}<br><small class="muted">Nota: {{ t.nota }}</small>{% endif %}</td>
+      <td data-label="Creada">{{ t.creada_en|fecha }}</td>
+      <td data-label="Estado"><span class="badge {{ t.estado|badge }}">{{ t.estado }}</span></td>
+      <td data-label="">
         {% if t.estado == 'abierta' %}
         <form method="post" action="/clientes/tareas/{{ t.id }}" class="form-row" style="grid-template-columns:1fr auto auto">
           <input name="nota" placeholder="Nota" aria-label="Nota de la tarea {{ t.id }}">

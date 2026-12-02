@@ -23,16 +23,16 @@
   {% if aspirante %}
   <p>Aspirante <strong>{{ aspirante.nombre }}</strong> (creado {{ aspirante.creada_en|fecha_hora }}) frente al campeón <strong>{{ campeon.nombre if campeon else '—' }}</strong>, en {{ metricas.get('dias_reservados', 0) }} días de semanas reservadas que nunca se usan para entrenar.</p>
   {% set c = metricas.get('campeon', {}) %}{% set a = metricas.get('aspirante', {}) %}
-  <table>
+  <table class="tarjetas">
     <thead><tr><th>Indicador (por semana)</th><th>Campeón</th><th>Aspirante</th></tr></thead>
     <tbody>
-      <tr><td>Kilómetros</td><td>{{ c.get('km_semana')|num(1) }}</td><td>{{ a.get('km_semana')|num(1) }}</td></tr>
-      <tr><td>Horas</td><td>{{ c.get('horas_semana')|num(1) }}</td><td>{{ a.get('horas_semana')|num(1) }}</td></tr>
-      <tr><td>Litros</td><td>{{ c.get('litros_semana')|num(1) }}</td><td>{{ a.get('litros_semana')|num(1) }}</td></tr>
-      <tr><td>CO₂ (kg)</td><td>{{ c.get('co2_kg_semana')|num(1) }}</td><td>{{ a.get('co2_kg_semana')|num(1) }}</td></tr>
-      <tr><td>Coste (€)</td><td>{{ c.get('coste_semanal_eur')|eur }}</td><td>{{ a.get('coste_semanal_eur')|eur }}</td></tr>
-      <tr><td>Ventanas incumplidas</td><td>{{ c.get('ventanas_incumplidas')|num(1) }}</td><td>{{ a.get('ventanas_incumplidas')|num(1) }}</td></tr>
-      <tr><td>Error de llegada (min)</td><td>{{ c.get('mae_llegada_min')|num(2) }}</td><td>{{ a.get('mae_llegada_min')|num(2) }}</td></tr>
+      <tr><td data-label="Indicador (por semana)">Kilómetros</td><td data-label="Campeón">{{ c.get('km_semana')|num(1) }}</td><td data-label="Aspirante">{{ a.get('km_semana')|num(1) }}</td></tr>
+      <tr><td data-label="Indicador (por semana)">Horas</td><td data-label="Campeón">{{ c.get('horas_semana')|num(1) }}</td><td data-label="Aspirante">{{ a.get('horas_semana')|num(1) }}</td></tr>
+      <tr><td data-label="Indicador (por semana)">Litros</td><td data-label="Campeón">{{ c.get('litros_semana')|num(1) }}</td><td data-label="Aspirante">{{ a.get('litros_semana')|num(1) }}</td></tr>
+      <tr><td data-label="Indicador (por semana)">CO₂ (kg)</td><td data-label="Campeón">{{ c.get('co2_kg_semana')|num(1) }}</td><td data-label="Aspirante">{{ a.get('co2_kg_semana')|num(1) }}</td></tr>
+      <tr><td data-label="Indicador (por semana)">Coste (€)</td><td data-label="Campeón">{{ c.get('coste_semanal_eur')|eur }}</td><td data-label="Aspirante">{{ a.get('coste_semanal_eur')|eur }}</td></tr>
+      <tr><td data-label="Indicador (por semana)">Ventanas incumplidas</td><td data-label="Campeón">{{ c.get('ventanas_incumplidas')|num(1) }}</td><td data-label="Aspirante">{{ a.get('ventanas_incumplidas')|num(1) }}</td></tr>
+      <tr><td data-label="Indicador (por semana)">Error de llegada (min)</td><td data-label="Campeón">{{ c.get('mae_llegada_min')|num(2) }}</td><td data-label="Aspirante">{{ a.get('mae_llegada_min')|num(2) }}</td></tr>
     </tbody>
   </table>
   <p>Mejora de coste {{ metricas.get('mejora_coste_pct')|num(1) }} % · mejora del error de llegada {{ metricas.get('mejora_llegada_pct')|num(1) }} %.</p>
@@ -47,12 +47,12 @@
   <h2>Calendario: clientes × días {% if aspirante %}<small class="muted">{{ cambios }} clientes cambian</small>{% endif %}</h2>
   <p class="muted"><span class="cal ambos">■</span> día que se mantiene · <span class="cal nuevo">■</span> día nuevo del aspirante · <span class="cal quitado">■</span> día que deja de tener</p>
   <div class="tabla-scroll calendario-mapa">
-  <table>
+  <table class="tarjetas">
     <thead><tr><th>Ruta</th><th>Cliente</th>{% for d in dias %}<th>{{ d }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for f in filas %}
-    <tr class="{{ 'cambia' if f.cambia else '' }}"><td>{{ f.ruta }}</td><td>{{ f.nombre }} <small class="muted">{{ f.cliente }}</small></td>
-      {% for c in f.celdas %}<td class="cal {{ c }}" title="{{ {'ambos': 'se mantiene', 'nuevo': 'día nuevo', 'quitado': 'deja de tener'}.get(c, '') }}">{{ '●' if c else '' }}</td>{% endfor %}</tr>
+    <tr class="{{ 'cambia' if f.cambia else '' }}"><td data-label="Ruta">{{ f.ruta }}</td><td data-label="Cliente">{{ f.nombre }} <small class="muted">{{ f.cliente }}</small></td>
+      {% for c in f.celdas %}<td class="cal {{ c }}" title="{{ {'ambos': 'se mantiene', 'nuevo': 'día nuevo', 'quitado': 'deja de tener'}.get(c, '') }}" data-label="">{{ '●' if c else '' }}</td>{% endfor %}</tr>
     {% endfor %}
     </tbody>
   </table>
@@ -61,13 +61,13 @@
 
 <section class="card">
   <h2>Versiones</h2>
-  <table>
+  <table class="tarjetas">
     <thead><tr><th>Nombre</th><th>Estado</th><th>Creada</th><th>Promovida</th><th></th></tr></thead>
     <tbody>
     {% for v in versiones %}
-    <tr><td>{{ v.nombre }}</td><td><span class="badge {{ {'campeon': 'verde', 'aspirante': 'ambar'}.get(v.estado, 'gris') }}">{{ v.estado }}</span></td>
-      <td>{{ v.creada_en|fecha_hora }}</td><td>{% if v.promovida_por %}{{ v.promovida_por }} · {{ v.promovida_en|fecha_hora }}{% else %}—{% endif %}</td>
-      <td>{% if v.estado == 'retirado' %}<form method="post" action="/motor/{{ v.id }}/restaurar" class="inline-form"><button type="submit" class="gris">Restaurar</button></form>{% endif %}</td></tr>
+    <tr><td data-label="Nombre">{{ v.nombre }}</td><td data-label="Estado"><span class="badge {{ {'campeon': 'verde', 'aspirante': 'ambar'}.get(v.estado, 'gris') }}">{{ v.estado }}</span></td>
+      <td data-label="Creada">{{ v.creada_en|fecha_hora }}</td><td data-label="Promovida">{% if v.promovida_por %}{{ v.promovida_por }} · {{ v.promovida_en|fecha_hora }}{% else %}—{% endif %}</td>
+      <td data-label="">{% if v.estado == 'retirado' %}<form method="post" action="/motor/{{ v.id }}/restaurar" class="inline-form"><button type="submit" class="gris">Restaurar</button></form>{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -76,9 +76,9 @@
 
 <section class="card">
   <h2>Qué aprende y qué no</h2>
-  <table>
+  <table class="tarjetas">
     <thead><tr><th>Componente</th><th>Aprende</th><th>Cómo</th></tr></thead>
-    <tbody>{% for c, a, h in que_aprende %}<tr><td>{{ c }}</td><td>{{ a }}</td><td>{{ h }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for c, a, h in que_aprende %}<tr><td data-label="Componente">{{ c }}</td><td data-label="Aprende">{{ a }}</td><td data-label="Cómo">{{ h }}</td></tr>{% endfor %}</tbody>
   </table>
   <p>La ruta de un día concreto no «aprende»: se optimiza cada día con PyVRP usando todo lo anterior. Un optimizador exacto/heurístico es mejor que una red neuronal para 10–15 paradas.</p>
 </section>

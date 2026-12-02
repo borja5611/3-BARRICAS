@@ -26,17 +26,17 @@
         {% endfor %}
       </div>
       <div class="tabla-scroll" style="margin-top:.8rem">
-      <table>
+      <table class="tarjetas">
         <thead><tr><th>#</th><th>Código</th><th>Artículo</th><th>Bultos</th><th>Uds</th></tr></thead>
         <tbody>
         {% for l in data.get('lineas', []) %}
           {% set i = loop.index0 %}
           <tr>
-            <td>{{ loop.index }}</td>
-            <td><input name="f:lineas[{{ i }}].cod" value="{{ l.cod if l.cod is not none else '' }}" class="{{ conf_clase('lineas[' ~ i ~ '].cod') }}" aria-label="Código línea {{ loop.index }}" {{ '' if puede_escribir else 'readonly' }}></td>
-            <td>{{ l.art or '—' }}</td>
-            <td><input name="f:lineas[{{ i }}].bultos" value="{{ l.bultos if l.bultos is not none else '' }}" class="{{ conf_clase('lineas[' ~ i ~ '].bultos') }}" aria-label="Bultos línea {{ loop.index }}" style="width:5rem" {{ '' if puede_escribir else 'readonly' }}></td>
-            <td><input name="f:lineas[{{ i }}].uds" value="{{ l.uds if l.uds is not none else '' }}" class="{{ conf_clase('lineas[' ~ i ~ '].uds') }}" aria-label="Unidades línea {{ loop.index }}" style="width:5rem" {{ '' if puede_escribir else 'readonly' }}></td>
+            <td data-label="#">{{ loop.index }}</td>
+            <td data-label="Código"><input name="f:lineas[{{ i }}].cod" value="{{ l.cod if l.cod is not none else '' }}" class="{{ conf_clase('lineas[' ~ i ~ '].cod') }}" aria-label="Código línea {{ loop.index }}" {{ '' if puede_escribir else 'readonly' }}></td>
+            <td data-label="Artículo">{{ l.art or '—' }}</td>
+            <td data-label="Bultos"><input name="f:lineas[{{ i }}].bultos" value="{{ l.bultos if l.bultos is not none else '' }}" class="{{ conf_clase('lineas[' ~ i ~ '].bultos') }}" aria-label="Bultos línea {{ loop.index }}" style="width:5rem" {{ '' if puede_escribir else 'readonly' }}></td>
+            <td data-label="Uds"><input name="f:lineas[{{ i }}].uds" value="{{ l.uds if l.uds is not none else '' }}" class="{{ conf_clase('lineas[' ~ i ~ '].uds') }}" aria-label="Unidades línea {{ loop.index }}" style="width:5rem" {{ '' if puede_escribir else 'readonly' }}></td>
           </tr>
         {% else %}
           <tr><td colspan="5" class="muted">Sin líneas leídas.</td></tr>

@@ -33,14 +33,14 @@
   <section class="card">
     <h2>Comparación</h2>
     {% if comp %}
-    <table>
+    <table class="tarjetas">
       <thead><tr><th>Indicador</th><th>Motor</th><th>De memoria</th><th>Diferencia</th></tr></thead>
       <tbody>
       {% for f in comp.filas %}
-      <tr><td>{{ f.indicador }}</td>
-        <td>{{ f.motor if f.motor is string else f.motor|num(1) }}</td>
-        <td>{{ f.conductor if f.conductor is string else f.conductor|num(1) }}</td>
-        <td><strong class="{{ 'rojo-txt' if f.diferencia > 0 else '' }}">{{ '+' if f.diferencia > 0 else '' }}{{ f.diferencia|num(1) }} {{ f.unidad }}</strong></td></tr>
+      <tr><td data-label="Indicador">{{ f.indicador }}</td>
+        <td data-label="Motor">{{ f.motor if f.motor is string else f.motor|num(1) }}</td>
+        <td data-label="De memoria">{{ f.conductor if f.conductor is string else f.conductor|num(1) }}</td>
+        <td data-label="Diferencia"><strong class="{{ 'rojo-txt' if f.diferencia > 0 else '' }}">{{ '+' if f.diferencia > 0 else '' }}{{ f.diferencia|num(1) }} {{ f.unidad }}</strong></td></tr>
       {% endfor %}
       </tbody>
     </table>

@@ -14,7 +14,7 @@
 <div id="mapa-captacion" class="mapa-captacion" role="region" aria-label="Mapa de prospectos"></div>
 <p class="muted" style="font-size:.8rem">© colaboradores de OpenStreetMap · Datos de OpenStreetMap (ODbL)</p>
 <div class="tabla-scroll">
-<table class="ordenable" id="tabla-captacion">
+<table class="tarjetas ordenable" id="tabla-captacion">
   <thead><tr>
     <th data-tipo="texto">Nombre</th><th data-tipo="texto">Tipo</th><th data-tipo="texto">Cocina</th><th data-tipo="texto">Municipio</th><th data-tipo="texto">Dirección</th>
     <th data-tipo="texto">Día y ruta</th><th data-tipo="num">Desvío (min)</th><th data-tipo="num">Puntuación</th><th>Web</th><th>Mapa</th><th>Estado y nota</th>
@@ -22,12 +22,12 @@
   <tbody>
   {% for p in lista %}
   <tr>
-    <td>{{ p.nombre }}</td><td>{{ p.tipo }}</td><td>{{ p.cocina or '—' }}</td><td>{{ p.municipio }}</td><td>{{ p.direccion or '—' }}</td>
-    <td>{{ dias[p.dia_sugerido] if p.dia_sugerido is not none else '—' }} · {{ p.ruta_sugerida or '—' }}</td>
-    <td data-valor="{{ p.desvio_min or 0 }}">{{ p.desvio_min|num(0) }}</td><td data-valor="{{ p.puntuacion }}">{{ p.puntuacion|num(1) }}</td>
-    <td>{% if p.web %}<a href="{{ p.web }}" target="_blank" rel="noopener nofollow">web</a>{% else %}—{% endif %}</td>
-    <td><a href="{{ enlace_maps(p) }}" target="_blank" rel="noopener">Ver en Google Maps</a></td>
-    <td>
+    <td data-label="Nombre">{{ p.nombre }}</td><td data-label="Tipo">{{ p.tipo }}</td><td data-label="Cocina">{{ p.cocina or '—' }}</td><td data-label="Municipio">{{ p.municipio }}</td><td data-label="Dirección">{{ p.direccion or '—' }}</td>
+    <td data-label="Día y ruta">{{ dias[p.dia_sugerido] if p.dia_sugerido is not none else '—' }} · {{ p.ruta_sugerida or '—' }}</td>
+    <td data-valor="{{ p.desvio_min or 0 }}" data-label="Desvío (min)">{{ p.desvio_min|num(0) }}</td><td data-valor="{{ p.puntuacion }}" data-label="Puntuación">{{ p.puntuacion|num(1) }}</td>
+    <td data-label="Web">{% if p.web %}<a href="{{ p.web }}" target="_blank" rel="noopener nofollow">web</a>{% else %}—{% endif %}</td>
+    <td data-label="Mapa"><a href="{{ enlace_maps(p) }}" target="_blank" rel="noopener">Ver en Google Maps</a></td>
+    <td data-label="Estado y nota">
       <form method="post" action="/captacion/{{ p.osm_id }}" class="form-prospecto">
         <select name="estado" aria-label="Estado de {{ p.nombre }}">{% for e in estados %}<option {{ 'selected' if e == p.estado else '' }}>{{ e }}</option>{% endfor %}</select>
         <input name="nota" value="{{ p.nota }}" placeholder="Nota" aria-label="Nota de {{ p.nombre }}">

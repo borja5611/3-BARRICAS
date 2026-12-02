@@ -51,9 +51,9 @@
   </div>
   <div class="card">
     <h2>Últimos pedidos</h2>
-    <table>
+    <table class="tarjetas">
       <thead><tr><th>Pedido</th><th>Fecha</th><th>Canal</th><th class="num">Cajas</th><th>Estado</th></tr></thead>
-      <tbody>{% for p in ultimos %}<tr><td>{{ p.numero }}</td><td>{{ p.creado_en|fecha }}</td><td>{{ p.canal }}</td><td class="num">{{ p.total_cajas }}</td><td><span class="badge {{ p.estado|badge }}">{{ p.estado|estado }}</span></td></tr>{% endfor %}</tbody>
+      <tbody>{% for p in ultimos %}<tr><td data-label="Pedido">{{ p.numero }}</td><td data-label="Fecha">{{ p.creado_en|fecha }}</td><td data-label="Canal">{{ p.canal }}</td><td class="num" data-label="Cajas">{{ p.total_cajas }}</td><td data-label="Estado"><span class="badge {{ p.estado|badge }}">{{ p.estado|estado }}</span></td></tr>{% endfor %}</tbody>
     </table>
   </div>
 </div>

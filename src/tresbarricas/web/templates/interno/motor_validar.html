@@ -24,8 +24,8 @@
 {% if resultado %}
 <section class="card">
   <h2>Error medio: {{ resultado.error_medio|num(1) }} min</h2>
-  <table><thead><tr><th>Tramo</th><th>Salida</th><th>Nuestro (min)</th><th>Google (min)</th><th>Diferencia</th></tr></thead>
-  <tbody>{% for f in resultado.filas %}<tr><td>{{ f.tramo }}</td><td>{{ f.salida }}</td><td>{{ f.nuestro|num(1) }}</td><td>{{ f.google|num(1) }}</td><td>{{ f.error|num(1) }}</td></tr>{% endfor %}</tbody></table>
+  <table class="tarjetas"><thead><tr><th>Tramo</th><th>Salida</th><th>Nuestro (min)</th><th>Google (min)</th><th>Diferencia</th></tr></thead>
+  <tbody>{% for f in resultado.filas %}<tr><td data-label="Tramo">{{ f.tramo }}</td><td data-label="Salida">{{ f.salida }}</td><td data-label="Nuestro (min)">{{ f.nuestro|num(1) }}</td><td data-label="Google (min)">{{ f.google|num(1) }}</td><td data-label="Diferencia">{{ f.error|num(1) }}</td></tr>{% endfor %}</tbody></table>
 </section>
 {% endif %}
 {% endif %}

@@ -11,14 +11,14 @@
 {% if lote %}
 <div class="card tabla-scroll">
   <h2>Comparativa semanal (diferencias frente al escenario 1)</h2>
-  <table>
+  <table class="tarjetas">
     <thead><tr><th>Indicador</th>{% for e in lote %}<th class="num">{{ e.nombre }}{% if e.estado == 'propuesta_aprobada' %}<br><span class="badge verde">propuesta</span>{% endif %}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for f in tabla %}
       <tr>
-        <td>{{ f.etiqueta }}</td>
+        <td data-label="Indicador">{{ f.etiqueta }}</td>
         {% for c in f.celdas %}
-        <td class="num">
+        <td class="num" data-label="propuesta">
           {% if c.valor is none %}—{% elif f.dec is none %}{{ c.valor|pct }}{% else %}{{ c.valor|num(f.dec) }}{% endif %}
           {% if not loop.first and c.diff is not none %}<br><small class="muted">{{ '+' if c.diff > 0 else '' }}{% if f.dec is none %}{{ (c.diff * 100)|num(1) }} p.p.{% else %}{{ c.diff|num(f.dec) }}{% if c.pct is not none %} ({{ '+' if c.pct > 0 else '' }}{{ c.pct|pct(1) }}){% endif %}{% endif %}</small>{% endif %}
         </td>

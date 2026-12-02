@@ -7,7 +7,7 @@
     <div><dt>Origen</dt><dd>{{ origen }}{% if llamada_id %} · <a href="/llamadas/{{ llamada_id }}">escuchar la llamada</a>{% endif %}</dd></div>
   </dl>
   <h3>Líneas</h3>
-  <table><tbody>{% for lp in p.lineas %}<tr><td>{{ lp.bultos }} ×</td><td>{{ lp.articulo.denominacion }}</td></tr>{% endfor %}</tbody></table>
+  <table class="sin-tarjetas"><tbody>{% for lp in p.lineas %}<tr><td>{{ lp.bultos }} ×</td><td>{{ lp.articulo.denominacion }}</td></tr>{% endfor %}</tbody></table>
   <p><strong>{{ p.total_cajas }} cajas</strong> · {{ p.importe_base|eur }} (importe base)</p>
   {% if incidencias %}<h3>Incidencias</h3><ul>{% for i in incidencias %}<li><span class="badge {{ i.estado|badge }}">{{ i.estado }}</span> {{ i.mensaje }}</li>{% endfor %}</ul>{% endif %}
   <h3>Historial</h3>

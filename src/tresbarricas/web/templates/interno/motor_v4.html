@@ -102,10 +102,10 @@
 <section class="bloque" aria-labelledby="t-cal">
   <h2 id="t-cal">Calendario: clientes × días <span class="badge {{ 'ambar' if cambios else 'gris' }}">{{ cambios }} cambian</span></h2>
   <details><summary>Ver el calendario</summary>
-  <div class="tabla-scroll"><table class="calendario-mapa">
+  <div class="tabla-scroll"><table class="tarjetas calendario-mapa">
     <thead><tr><th>Cliente</th><th>Ruta</th>{% for d in dias %}<th>{{ d }}</th>{% endfor %}</tr></thead>
-    <tbody>{% for f in filas %}<tr class="{{ 'cambia' if f.cambia else '' }}"><td>{{ f.cliente }} · {{ f.nombre }}</td><td>{{ f.ruta }}</td>
-      {% for c in f.celdas %}<td class="cal {{ c }}">{{ {'ambos': '●', 'nuevo': '＋', 'quitado': '－'}.get(c, '') }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    <tbody>{% for f in filas %}<tr class="{{ 'cambia' if f.cambia else '' }}"><td data-label="Cliente">{{ f.cliente }} · {{ f.nombre }}</td><td data-label="Ruta">{{ f.ruta }}</td>
+      {% for c in f.celdas %}<td class="cal {{ c }}" data-label="">{{ {'ambos': '●', 'nuevo': '＋', 'quitado': '－'}.get(c, '') }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table></div>
   <p class="muted">● día que se mantiene · ＋ día nuevo · － día que se pierde.</p>
   </details>
@@ -118,7 +118,7 @@
     <tbody>{% for v in versiones %}<tr>
       <td data-label="Versión"><code>{{ v.nombre }}</code></td><td data-label="Estado"><span class="badge {{ {'campeon': 'verde', 'aspirante': 'ambar'}.get(v.estado, 'gris') }}">{{ v.estado }}</span></td>
       <td data-label="Promovida">{{ (v.promovida_por ~ ' · ' ~ v.promovida_en.strftime('%d/%m/%Y %H:%M')) if v.promovida_en else '—' }}</td>
-      <td>{% if v.estado == 'retirado' and v.promovida_en %}<form method="post" action="/motor/{{ v.id }}/restaurar" data-confirm="¿Restaurar {{ v.nombre }}? Volverá a ser la campeona y su calendario se aplicará."><button type="submit" class="gris">Restaurar</button></form>{% endif %}</td>
+      <td data-label="">{% if v.estado == 'retirado' and v.promovida_en %}<form method="post" action="/motor/{{ v.id }}/restaurar" data-confirm="¿Restaurar {{ v.nombre }}? Volverá a ser la campeona y su calendario se aplicará."><button type="submit" class="gris">Restaurar</button></form>{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
   <p class="muted">«Restaurar» solo aparece en versiones que ya fueron campeonas: un aspirante nunca promovido no se puede poner en producción sin pasar por el panel de promoción.</p>
@@ -137,13 +137,13 @@
   <h3>Promoción</h3>
   <p>Solo con todas las comprobaciones en ✓ el panel dice «Recomendado». Promover exige escribir PROMOVER y queda en el registro de actividad.</p>
   <h3>Qué aprende y qué no</h3>
-  <table><thead><tr><th>Qué</th><th>¿Aprende?</th><th>Cómo</th></tr></thead>
+  <table class="tarjetas"><thead><tr><th>Qué</th><th>¿Aprende?</th><th>Cómo</th></tr></thead>
     <tbody>
-      <tr><td>Tiempos de viaje</td><td>Sí, con datos reales</td><td>Perfil de Madrid + corrección por tramos (solo sobre el perfil con el que se aprendió y si mejora con intervalo &gt; 0)</td></tr>
-      <tr><td>Demanda por cliente</td><td>Sí, si mejora a la regla</td><td>Si el modelo no mejora a «pide si le toca con su tasa» y «cajas = su media», se usa la regla</td></tr>
-      <tr><td>Calendario de reparto</td><td>Sí (optimiza)</td><td>Recocido con semanas nuevas cada ciclo, máximo de clientes cambiados y confirmación en semanas no vistas</td></tr>
-      <tr><td>Parámetros del optimizador</td><td>Sí (ajusta)</td><td>Rejilla de segundos y parada sin mejora; solo cambia con mejora significativa</td></tr>
-      <tr><td>La ruta de un día concreto</td><td>No «aprende»</td><td>Un optimizador exacto/heurístico es mejor que una red neuronal para 10–15 paradas</td></tr>
+      <tr><td data-label="Qué">Tiempos de viaje</td><td data-label="¿Aprende?">Sí, con datos reales</td><td data-label="Cómo">Perfil de Madrid + corrección por tramos (solo sobre el perfil con el que se aprendió y si mejora con intervalo &gt; 0)</td></tr>
+      <tr><td data-label="Qué">Demanda por cliente</td><td data-label="¿Aprende?">Sí, si mejora a la regla</td><td data-label="Cómo">Si el modelo no mejora a «pide si le toca con su tasa» y «cajas = su media», se usa la regla</td></tr>
+      <tr><td data-label="Qué">Calendario de reparto</td><td data-label="¿Aprende?">Sí (optimiza)</td><td data-label="Cómo">Recocido con semanas nuevas cada ciclo, máximo de clientes cambiados y confirmación en semanas no vistas</td></tr>
+      <tr><td data-label="Qué">Parámetros del optimizador</td><td data-label="¿Aprende?">Sí (ajusta)</td><td data-label="Cómo">Rejilla de segundos y parada sin mejora; solo cambia con mejora significativa</td></tr>
+      <tr><td data-label="Qué">La ruta de un día concreto</td><td data-label="¿Aprende?">No «aprende»</td><td data-label="Cómo">Un optimizador exacto/heurístico es mejor que una red neuronal para 10–15 paradas</td></tr>
     </tbody></table>
 </details>
 {% endblock %}

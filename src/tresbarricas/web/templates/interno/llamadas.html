@@ -11,16 +11,16 @@
   <a class="btn gris" href="/llamadas/retencion">Retención de audios</a>
 </div>
 <p class="muted">Entradas: carpeta vigilada <code>data/llamadas/entrada/</code> (cada 10 s), subida web y webhook local <code>POST /api/llamadas/webhook</code>.</p>
-<table>
+<table class="tarjetas">
   <thead><tr><th>#</th><th>Recibida</th><th>Teléfono</th><th>Origen</th><th>Clasificación</th><th>Estado</th><th>Transcripción</th><th></th></tr></thead>
   <tbody>
   {% for ll in llamadas %}
   <tr>
-    <td>{{ ll.id }}</td><td>{{ ll.recibida_en|fecha_hora }}</td><td>{{ ll.telefono or '—' }}</td><td>{{ ll.origen }}</td>
-    <td>{% if ll.clasificacion %}<span class="badge {{ {'pedido': 'verde', 'queja': 'rojo', 'consulta': 'azul'}.get(ll.clasificacion, 'gris') }}">{{ ll.clasificacion }}</span>{% else %}—{% endif %}</td>
-    <td><span class="badge {{ 'rojo' if ll.estado == 'error' else ('verde' if ll.estado == 'interpretada' else 'ambar') }}">{{ ll.estado }}</span></td>
-    <td><small>{{ (ll.transcripcion or '')[:90] }}{{ '…' if (ll.transcripcion or '')|length > 90 else '' }}</small></td>
-    <td><a href="/llamadas/{{ ll.id }}">Ver</a></td>
+    <td data-label="#">{{ ll.id }}</td><td data-label="Recibida">{{ ll.recibida_en|fecha_hora }}</td><td data-label="Teléfono">{{ ll.telefono or '—' }}</td><td data-label="Origen">{{ ll.origen }}</td>
+    <td data-label="Clasificación">{% if ll.clasificacion %}<span class="badge {{ {'pedido': 'verde', 'queja': 'rojo', 'consulta': 'azul'}.get(ll.clasificacion, 'gris') }}">{{ ll.clasificacion }}</span>{% else %}—{% endif %}</td>
+    <td data-label="Estado"><span class="badge {{ 'rojo' if ll.estado == 'error' else ('verde' if ll.estado == 'interpretada' else 'ambar') }}">{{ ll.estado }}</span></td>
+    <td data-label="Transcripción"><small>{{ (ll.transcripcion or '')[:90] }}{{ '…' if (ll.transcripcion or '')|length > 90 else '' }}</small></td>
+    <td data-label=""><a href="/llamadas/{{ ll.id }}">Ver</a></td>
   </tr>
   {% else %}
   <tr><td colspan="8" class="muted">Aún no hay llamadas.</td></tr>

@@ -32,17 +32,17 @@
 
       {% if interp.es_pedido and interp.cliente_detectado %}
       <form method="post" action="/pedidos/bandeja/{{ m.id }}/crear" id="form-pedido">
-        <table>
+        <table class="tarjetas">
           <thead><tr><th>Texto</th><th>Artículo</th><th>Cajas</th><th>Confianza</th></tr></thead>
           <tbody>
           {% for l in lineas + [{'texto_original': '(nueva línea)', 'articulo_codigo': None, 'bultos': None, 'confianza': None}] %}
             {% set i = loop.index0 %}
             <tr>
-              <td><small>{{ l.texto_original }}</small></td>
-              <td><select name="art_{{ i }}" aria-label="Artículo línea {{ loop.index }}"><option value="">—</option>
+              <td data-label="Texto"><small>{{ l.texto_original }}</small></td>
+              <td data-label="Artículo"><select name="art_{{ i }}" aria-label="Artículo línea {{ loop.index }}"><option value="">—</option>
                 {% for a in articulos %}<option value="{{ a.codigo }}" {{ 'selected' if l.articulo_codigo == a.codigo else '' }}>{{ a.denominacion }}</option>{% endfor %}</select></td>
-              <td><input name="bultos_{{ i }}" type="number" min="0" value="{{ l.bultos if l.bultos is not none else '' }}" style="width:5rem" aria-label="Cajas línea {{ loop.index }}"></td>
-              <td>{% if l.confianza is not none %}<span class="badge {{ 'verde' if l.confianza >= 0.8 else 'rojo' }}">{{ l.confianza|num(2) }}</span>{% endif %}</td>
+              <td data-label="Cajas"><input name="bultos_{{ i }}" type="number" min="0" value="{{ l.bultos if l.bultos is not none else '' }}" style="width:5rem" aria-label="Cajas línea {{ loop.index }}"></td>
+              <td data-label="Confianza">{% if l.confianza is not none %}<span class="badge {{ 'verde' if l.confianza >= 0.8 else 'rojo' }}">{{ l.confianza|num(2) }}</span>{% endif %}</td>
             </tr>
           {% endfor %}
           </tbody>

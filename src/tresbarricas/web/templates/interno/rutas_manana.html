@@ -13,9 +13,9 @@
   <h2>Llamar antes de las 18:00 ({{ llamar|length }})</h2>
   <p class="muted">Clientes que tienen reparto ese día, suelen pedir (probabilidad ≥ 70 %) y aún no han pedido.</p>
   {% if llamar %}
-  <table>
+  <table class="tarjetas">
     <thead><tr><th>Cliente</th><th>Teléfono</th><th>Ruta</th><th>Probabilidad</th><th>Pedido habitual</th></tr></thead>
-    <tbody>{% for a in llamar %}<tr><td>{{ a.nombre }} <small class="muted">{{ a.cliente }}</small></td><td><a href="tel:{{ a.telefono }}">{{ a.telefono }}</a></td><td>{{ a.ruta }}</td><td>{{ a.probabilidad|pct }}</td><td><small>{{ a.habitual }}</small></td></tr>{% endfor %}</tbody>
+    <tbody>{% for a in llamar %}<tr><td data-label="Cliente">{{ a.nombre }} <small class="muted">{{ a.cliente }}</small></td><td data-label="Teléfono"><a href="tel:{{ a.telefono }}">{{ a.telefono }}</a></td><td data-label="Ruta">{{ a.ruta }}</td><td data-label="Probabilidad">{{ a.probabilidad|pct }}</td><td data-label="Pedido habitual"><small>{{ a.habitual }}</small></td></tr>{% endfor %}</tbody>
   </table>
   {% else %}<p>No falta ningún pedido esperado.</p>{% endif %}
 </section>

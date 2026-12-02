@@ -12,11 +12,11 @@
   <div><a class="btn sec" href="/actividad.csv?usuario={{ f_usuario }}&accion={{ f_accion }}&desde={{ request.query_params.get('desde', '') }}&hasta={{ request.query_params.get('hasta', '') }}">Exportar CSV</a></div>
 </form>
 <div class="tabla-scroll">
-<table>
+<table class="tarjetas">
   <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Objeto</th><th>Detalle</th></tr></thead>
   <tbody>
   {% for r in filas %}
-    <tr><td>{{ r.fecha|fecha_hora }}</td><td>{{ r.usuario }}</td><td>{{ r.accion }}</td><td>{{ r.objeto }}</td><td><small>{{ r.detalle_json or '' }}</small></td></tr>
+    <tr><td data-label="Fecha">{{ r.fecha|fecha_hora }}</td><td data-label="Usuario">{{ r.usuario }}</td><td data-label="Acción">{{ r.accion }}</td><td data-label="Objeto">{{ r.objeto }}</td><td data-label="Detalle"><small>{{ r.detalle_json or '' }}</small></td></tr>
   {% else %}
     <tr><td colspan="5" class="muted">Sin registros.</td></tr>
   {% endfor %}

@@ -13,7 +13,7 @@
 <div class="grid-2">
   <div class="card">
     <h2>Predicciones de ejemplo</h2>
-    <table>{% for t, v in ejemplos %}<tr><td>{{ t }}</td><td class="num">{{ v|num(1) }} min</td></tr>{% endfor %}</table>
+    <table class="sin-tarjetas">{% for t, v in ejemplos %}<tr><td>{{ t }}</td><td class="num">{{ v|num(1) }} min</td></tr>{% endfor %}</table>
   </div>
   {% if m.importancias %}
   <div class="card">

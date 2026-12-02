@@ -30,18 +30,18 @@
 {% endif %}
 
 <div class="tabla-scroll">
-<table>
+<table class="tarjetas">
   <thead><tr><th>Fecha</th><th>Cliente</th><th>Plantilla</th><th>Texto</th><th>Estado</th><th>Relación</th><th></th></tr></thead>
   <tbody>
   {% for n in filas %}
     <tr>
-      <td>{{ n.creada_en|fecha_hora }}</td>
-      <td>{% if n.cliente_codigo %}<a href="/avisos?cliente={{ n.cliente_codigo }}">{{ n.cliente_codigo }}</a>{% else %}—{% endif %}</td>
-      <td>{{ n.plantilla }}</td>
-      <td>{{ n.texto }}</td>
-      <td><span class="badge {{ n.estado|badge }}">{{ n.estado.replace('_', ' ') }}</span></td>
-      <td><small>{{ n.relacion }}</small></td>
-      <td>{% if n.estado == 'en_bandeja' %}<form method="post" action="/avisos/{{ n.id }}/enviado" class="inline-form"><button type="submit" class="gris">Marcar enviado (simulado)</button></form>{% endif %}</td>
+      <td data-label="Fecha">{{ n.creada_en|fecha_hora }}</td>
+      <td data-label="Cliente">{% if n.cliente_codigo %}<a href="/avisos?cliente={{ n.cliente_codigo }}">{{ n.cliente_codigo }}</a>{% else %}—{% endif %}</td>
+      <td data-label="Plantilla">{{ n.plantilla }}</td>
+      <td data-label="Texto">{{ n.texto }}</td>
+      <td data-label="Estado"><span class="badge {{ n.estado|badge }}">{{ n.estado.replace('_', ' ') }}</span></td>
+      <td data-label="Relación"><small>{{ n.relacion }}</small></td>
+      <td data-label="">{% if n.estado == 'en_bandeja' %}<form method="post" action="/avisos/{{ n.id }}/enviado" class="inline-form"><button type="submit" class="gris">Marcar enviado (simulado)</button></form>{% endif %}</td>
     </tr>
   {% else %}
     <tr><td colspan="7" class="muted">No hay avisos.</td></tr>

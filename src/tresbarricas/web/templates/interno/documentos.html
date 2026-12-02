@@ -23,18 +23,18 @@
   <div><button type="submit">Filtrar</button></div>
 </form>
 <div class="tabla-scroll">
-<table>
+<table class="tarjetas">
   <thead><tr><th>Id</th><th>Fichero</th><th>Albarán</th><th>Estado</th><th>Incidencias</th><th class="num">Confianza media</th><th>Proveedor</th></tr></thead>
   <tbody>
   {% for d in docs %}
     <tr>
-      <td><a href="/documentos/{{ d.id }}">{{ d.id }}</a></td>
-      <td><a href="/documentos/{{ d.id }}">{{ nombre(d) }}</a></td>
-      <td>{{ numero(d) or '—' }}</td>
-      <td><span class="badge {{ d.estado|badge }}">{{ d.estado|estado }}</span></td>
-      <td>{% for i in d.incidencias if i.estado == 'abierta' %}<span class="badge {{ i.severidad|badge }}">{{ i.regla }}</span> {% else %}<span class="muted">—</span>{% endfor %}</td>
-      <td class="num">{{ d.confianza_media|num(2) if d.confianza_media is not none else '—' }}</td>
-      <td>{{ d.proveedor_ia }}</td>
+      <td data-label="Id"><a href="/documentos/{{ d.id }}">{{ d.id }}</a></td>
+      <td data-label="Fichero"><a href="/documentos/{{ d.id }}">{{ nombre(d) }}</a></td>
+      <td data-label="Albarán">{{ numero(d) or '—' }}</td>
+      <td data-label="Estado"><span class="badge {{ d.estado|badge }}">{{ d.estado|estado }}</span></td>
+      <td data-label="Incidencias">{% for i in d.incidencias if i.estado == 'abierta' %}<span class="badge {{ i.severidad|badge }}">{{ i.regla }}</span> {% else %}<span class="muted">—</span>{% endfor %}</td>
+      <td class="num" data-label="Confianza media">{{ d.confianza_media|num(2) if d.confianza_media is not none else '—' }}</td>
+      <td data-label="Proveedor">{{ d.proveedor_ia }}</td>
     </tr>
   {% else %}
     <tr><td colspan="7" class="muted">No hay documentos. {% if puede_escribir %}Carga los 20 de demostración.{% endif %}</td></tr>

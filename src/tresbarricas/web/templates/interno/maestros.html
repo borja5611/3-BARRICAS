@@ -8,33 +8,33 @@
 <p class="muted">Edita: {{ editores[seccion] }}. Cada cambio queda en el registro de actividad.{% if not puede %} Tu rol tiene acceso de lectura en esta tabla.{% endif %}</p>
 
 {% if seccion == 'bodegas' %}
-<table>
+<table class="tarjetas">
   <thead><tr><th>Código</th><th>Nombre</th><th>Origen</th><th>Descripción corta</th><th>Exclusiva Madrid</th><th>Activa</th><th></th></tr></thead>
   <tbody>
   {% for b in bodegas %}
   <tr>
-    <td>{{ b.codigo }}</td><td>{{ b.nombre }}</td><td>{{ b.origen }}</td>
-    <td><input form="f-bodegas-{{ b.codigo }}" name="descripcion_corta" value="{{ b.descripcion_corta }}" {{ '' if puede else 'readonly' }} aria-label="Descripción de {{ b.nombre }}"></td>
-    <td>{{ b.exclusiva_madrid }}</td>
-    <td><input form="f-bodegas-{{ b.codigo }}" type="checkbox" name="activo" value="1" {{ 'checked' if b.activo else '' }} {{ '' if puede else 'disabled' }} aria-label="Activa"></td>
-    <td><form method="post" action="/maestros/bodegas/{{ b.codigo }}" id="f-bodegas-{{ b.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
+    <td data-label="Código">{{ b.codigo }}</td><td data-label="Nombre">{{ b.nombre }}</td><td data-label="Origen">{{ b.origen }}</td>
+    <td data-label="Descripción corta"><input form="f-bodegas-{{ b.codigo }}" name="descripcion_corta" value="{{ b.descripcion_corta }}" {{ '' if puede else 'readonly' }} aria-label="Descripción de {{ b.nombre }}"></td>
+    <td data-label="Exclusiva Madrid">{{ b.exclusiva_madrid }}</td>
+    <td data-label="Activa"><input form="f-bodegas-{{ b.codigo }}" type="checkbox" name="activo" value="1" {{ 'checked' if b.activo else '' }} {{ '' if puede else 'disabled' }} aria-label="Activa"></td>
+    <td data-label=""><form method="post" action="/maestros/bodegas/{{ b.codigo }}" id="f-bodegas-{{ b.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 
 {% elif seccion == 'catalogo' %}
-<table>
+<table class="tarjetas">
   <thead><tr><th>Código</th><th>Bodega</th><th>Denominación</th><th>Tipo</th><th>Uds/bulto</th><th>Precio base (€/ud)</th><th>IVA</th><th>Activo</th><th></th></tr></thead>
   <tbody>
   {% for a in articulos %}
   <tr>
-    <td>{{ a.codigo }}</td><td>{{ a.bodega_codigo }}</td><td>{{ a.denominacion }}</td><td>{{ a.tipo }}</td>
-    <td><input form="f-catalogo-{{ a.codigo }}" name="uds_por_bulto" value="{{ a.uds_por_bulto }}" style="width:4rem" {{ '' if puede else 'readonly' }} aria-label="Unidades por bulto"></td>
-    <td><input form="f-catalogo-{{ a.codigo }}" name="precio_base" value="{{ a.precio_base }}" style="width:6rem" {{ '' if puede else 'readonly' }} aria-label="Precio base"></td>
-    <td>{{ a.iva|num(0) }} %</td>
-    <td><input form="f-catalogo-{{ a.codigo }}" type="checkbox" name="activo" value="1" {{ 'checked' if a.activo else '' }} {{ '' if puede else 'disabled' }} aria-label="Activo"></td>
-    <td><form method="post" action="/maestros/catalogo/{{ a.codigo }}" id="f-catalogo-{{ a.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
+    <td data-label="Código">{{ a.codigo }}</td><td data-label="Bodega">{{ a.bodega_codigo }}</td><td data-label="Denominación">{{ a.denominacion }}</td><td data-label="Tipo">{{ a.tipo }}</td>
+    <td data-label="Uds/bulto"><input form="f-catalogo-{{ a.codigo }}" name="uds_por_bulto" value="{{ a.uds_por_bulto }}" style="width:4rem" {{ '' if puede else 'readonly' }} aria-label="Unidades por bulto"></td>
+    <td data-label="Precio base (€/ud)"><input form="f-catalogo-{{ a.codigo }}" name="precio_base" value="{{ a.precio_base }}" style="width:6rem" {{ '' if puede else 'readonly' }} aria-label="Precio base"></td>
+    <td data-label="IVA">{{ a.iva|num(0) }} %</td>
+    <td data-label="Activo"><input form="f-catalogo-{{ a.codigo }}" type="checkbox" name="activo" value="1" {{ 'checked' if a.activo else '' }} {{ '' if puede else 'disabled' }} aria-label="Activo"></td>
+    <td data-label=""><form method="post" action="/maestros/catalogo/{{ a.codigo }}" id="f-catalogo-{{ a.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
   </tr>
   {% endfor %}
   </tbody>
@@ -45,19 +45,19 @@
 {% set revisar = ajustes.values()|selectattr('distancia_snap_m', 'gt', 150)|list %}
 {% if ajustes %}<p class="{{ 'aviso error' if revisar else 'muted' }}">Ajuste al mapa: {{ ajustes|length }} clientes ajustados a la calle más cercana{% if revisar %}; <strong>{{ revisar|length }} a más de 150 m: revisar la ubicación a mano</strong>{% else %}, todos a 150 m o menos{% endif %}.</p>{% endif %}
 <div class="tabla-scroll">
-<table>
+<table class="tarjetas">
   <thead><tr><th>Cliente</th><th>Zona</th><th>Ventana</th><th>Acceso</th><th>Tarifa</th><th>Forma de pago</th><th>Activo</th><th></th></tr></thead>
   <tbody>
   {% for c in clientes %}
   <tr>
-    <td>{{ c.codigo }} · {{ c.nombre }}<br><small class="muted">{{ c.tipo }} · media {{ c.cajas_media }} cajas</small>{% set aj = ajustes.get(c.codigo) %}{% if aj %}<br><small class="{{ 'badge rojo' if aj.distancia_snap_m > 150 else 'muted' }}">{% if aj.distancia_snap_m > 150 %}Revisar ubicación: {% endif %}ajuste al mapa {{ aj.distancia_snap_m|num(0) }} m</small>{% endif %}</td>
-    <td>{{ c.zona_codigo }}</td>
-    <td><input form="f-clientes-{{ c.codigo }}" name="ventana_inicio" value="{{ c.ventana_inicio }}" style="width:4.5rem" {{ '' if puede else 'readonly' }} aria-label="Ventana inicio"> – <input form="f-clientes-{{ c.codigo }}" name="ventana_fin" value="{{ c.ventana_fin }}" style="width:4.5rem" {{ '' if puede else 'readonly' }} aria-label="Ventana fin"></td>
-    <td><select form="f-clientes-{{ c.codigo }}" name="acceso" {{ '' if puede else 'disabled' }} aria-label="Acceso">{% for a in ['normal', 'escaleras', 'peatonal'] %}<option {{ 'selected' if c.acceso == a else '' }}>{{ a }}</option>{% endfor %}</select></td>
-    <td><select form="f-clientes-{{ c.codigo }}" name="tarifa" {{ '' if puede else 'disabled' }} aria-label="Tarifa">{% for t in tarifas %}<option value="{{ t.codigo }}" {{ 'selected' if c.tarifa == t.codigo else '' }}>{{ t.codigo }}</option>{% endfor %}</select></td>
-    <td><select form="f-clientes-{{ c.codigo }}" name="forma_pago" {{ '' if puede else 'disabled' }} aria-label="Forma de pago">{% for f in formas_pago %}<option value="{{ f.codigo }}" {{ 'selected' if c.forma_pago == f.codigo else '' }}>{{ f.codigo }}</option>{% endfor %}</select></td>
-    <td><input form="f-clientes-{{ c.codigo }}" type="checkbox" name="activo" value="1" {{ 'checked' if c.activo else '' }} {{ '' if puede else 'disabled' }} aria-label="Activo"></td>
-    <td><form method="post" action="/maestros/clientes/{{ c.codigo }}" id="f-clientes-{{ c.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
+    <td data-label="Cliente">{{ c.codigo }} · {{ c.nombre }}<br><small class="muted">{{ c.tipo }} · media {{ c.cajas_media }} cajas</small>{% set aj = ajustes.get(c.codigo) %}{% if aj %}<br><small class="{{ 'badge rojo' if aj.distancia_snap_m > 150 else 'muted' }}">{% if aj.distancia_snap_m > 150 %}Revisar ubicación: {% endif %}ajuste al mapa {{ aj.distancia_snap_m|num(0) }} m</small>{% endif %}</td>
+    <td data-label="Zona">{{ c.zona_codigo }}</td>
+    <td data-label="Ventana"><input form="f-clientes-{{ c.codigo }}" name="ventana_inicio" value="{{ c.ventana_inicio }}" style="width:4.5rem" {{ '' if puede else 'readonly' }} aria-label="Ventana inicio"> – <input form="f-clientes-{{ c.codigo }}" name="ventana_fin" value="{{ c.ventana_fin }}" style="width:4.5rem" {{ '' if puede else 'readonly' }} aria-label="Ventana fin"></td>
+    <td data-label="Acceso"><select form="f-clientes-{{ c.codigo }}" name="acceso" {{ '' if puede else 'disabled' }} aria-label="Acceso">{% for a in ['normal', 'escaleras', 'peatonal'] %}<option {{ 'selected' if c.acceso == a else '' }}>{{ a }}</option>{% endfor %}</select></td>
+    <td data-label="Tarifa"><select form="f-clientes-{{ c.codigo }}" name="tarifa" {{ '' if puede else 'disabled' }} aria-label="Tarifa">{% for t in tarifas %}<option value="{{ t.codigo }}" {{ 'selected' if c.tarifa == t.codigo else '' }}>{{ t.codigo }}</option>{% endfor %}</select></td>
+    <td data-label="Forma de pago"><select form="f-clientes-{{ c.codigo }}" name="forma_pago" {{ '' if puede else 'disabled' }} aria-label="Forma de pago">{% for f in formas_pago %}<option value="{{ f.codigo }}" {{ 'selected' if c.forma_pago == f.codigo else '' }}>{{ f.codigo }}</option>{% endfor %}</select></td>
+    <td data-label="Activo"><input form="f-clientes-{{ c.codigo }}" type="checkbox" name="activo" value="1" {{ 'checked' if c.activo else '' }} {{ '' if puede else 'disabled' }} aria-label="Activo"></td>
+    <td data-label=""><form method="post" action="/maestros/clientes/{{ c.codigo }}" id="f-clientes-{{ c.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
   </tr>
   {% endfor %}
   </tbody>
@@ -65,32 +65,32 @@
 </div>
 
 {% elif seccion == 'dias' %}
-<table>
+<table class="tarjetas">
   <thead><tr><th>Zona</th>{% for d in dias_nombres %}<th>{{ d }}</th>{% endfor %}<th></th></tr></thead>
   <tbody>
   {% for z in zonas if z.codigo != 'ALG' %}
   <tr>
-    <td>{{ z.codigo }} · {{ z.nombre }}{% if z.zbe_centro %} <span class="badge rojo">ZBE</span>{% endif %}</td>
-    {% for d in range(5) %}<td><input form="f-dias-{{ z.codigo }}" type="checkbox" name="dia_{{ d }}" value="1" {{ 'checked' if d in dias_zona.get(z.codigo, []) else '' }} {{ '' if puede else 'disabled' }} aria-label="{{ z.nombre }} {{ dias_nombres[d] }}"></td>{% endfor %}
-    <td><form method="post" action="/maestros/dias/{{ z.codigo }}" id="f-dias-{{ z.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
+    <td data-label="Zona">{{ z.codigo }} · {{ z.nombre }}{% if z.zbe_centro %} <span class="badge rojo">ZBE</span>{% endif %}</td>
+    {% for d in range(5) %}<td data-label=""><input form="f-dias-{{ z.codigo }}" type="checkbox" name="dia_{{ d }}" value="1" {{ 'checked' if d in dias_zona.get(z.codigo, []) else '' }} {{ '' if puede else 'disabled' }} aria-label="{{ z.nombre }} {{ dias_nombres[d] }}"></td>{% endfor %}
+    <td data-label=""><form method="post" action="/maestros/dias/{{ z.codigo }}" id="f-dias-{{ z.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 
 {% elif seccion == 'flota' %}
-<table>
+<table class="tarjetas">
   <thead><tr><th>Vehículo</th><th>Capacidad (cajas)</th><th>Etiqueta DGT</th><th>Jornada</th><th>Hipotético</th><th>Activo</th><th></th></tr></thead>
   <tbody>
   {% for v in vehiculos %}
   <tr>
-    <td>{{ v.codigo }} · {{ v.nombre }}</td>
-    <td><input form="f-flota-{{ v.codigo }}" name="capacidad_cajas" value="{{ v.capacidad_cajas }}" style="width:5rem" {{ '' if puede else 'readonly' }} aria-label="Capacidad"></td>
-    <td><input form="f-flota-{{ v.codigo }}" name="etiqueta_dgt" value="{{ v.etiqueta_dgt }}" style="width:5rem" {{ '' if puede else 'readonly' }} aria-label="Etiqueta"></td>
-    <td><input form="f-flota-{{ v.codigo }}" name="jornada_inicio" value="{{ v.jornada_inicio }}" style="width:4.5rem" {{ '' if puede else 'readonly' }} aria-label="Inicio de jornada"> – <input form="f-flota-{{ v.codigo }}" name="jornada_fin" value="{{ v.jornada_fin }}" style="width:4.5rem" {{ '' if puede else 'readonly' }} aria-label="Fin de jornada"></td>
-    <td>{{ 'sí' if v.hipotetico else 'no' }}</td>
-    <td><input form="f-flota-{{ v.codigo }}" type="checkbox" name="activo" value="1" {{ 'checked' if v.activo else '' }} {{ '' if puede else 'disabled' }} aria-label="Activo"></td>
-    <td><form method="post" action="/maestros/flota/{{ v.codigo }}" id="f-flota-{{ v.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
+    <td data-label="Vehículo">{{ v.codigo }} · {{ v.nombre }}</td>
+    <td data-label="Capacidad (cajas)"><input form="f-flota-{{ v.codigo }}" name="capacidad_cajas" value="{{ v.capacidad_cajas }}" style="width:5rem" {{ '' if puede else 'readonly' }} aria-label="Capacidad"></td>
+    <td data-label="Etiqueta DGT"><input form="f-flota-{{ v.codigo }}" name="etiqueta_dgt" value="{{ v.etiqueta_dgt }}" style="width:5rem" {{ '' if puede else 'readonly' }} aria-label="Etiqueta"></td>
+    <td data-label="Jornada"><input form="f-flota-{{ v.codigo }}" name="jornada_inicio" value="{{ v.jornada_inicio }}" style="width:4.5rem" {{ '' if puede else 'readonly' }} aria-label="Inicio de jornada"> – <input form="f-flota-{{ v.codigo }}" name="jornada_fin" value="{{ v.jornada_fin }}" style="width:4.5rem" {{ '' if puede else 'readonly' }} aria-label="Fin de jornada"></td>
+    <td data-label="Hipotético">{{ 'sí' if v.hipotetico else 'no' }}</td>
+    <td data-label="Activo"><input form="f-flota-{{ v.codigo }}" type="checkbox" name="activo" value="1" {{ 'checked' if v.activo else '' }} {{ '' if puede else 'disabled' }} aria-label="Activo"></td>
+    <td data-label=""><form method="post" action="/maestros/flota/{{ v.codigo }}" id="f-flota-{{ v.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
   </tr>
   {% endfor %}
   </tbody>
@@ -98,31 +98,31 @@
 <p class="muted">Supuestos ilustrativos. La furgoneta C es hipotética y solo se usa en el escenario 4.</p>
 
 {% elif seccion == 'tarifas' %}
-<table>
+<table class="tarjetas">
   <thead><tr><th>Tarifa</th><th>Descripción</th><th>Descuento (%)</th><th></th></tr></thead>
   <tbody>
   {% for t in tarifas %}
   <tr>
-    <td>{{ t.codigo }}</td><td>{{ t.descripcion }}</td>
-    <td><input form="f-tarifas-{{ t.codigo }}" name="descuento_pct" value="{{ t.descuento_pct }}" style="width:5rem" {{ '' if puede else 'readonly' }} aria-label="Descuento"></td>
-    <td><form method="post" action="/maestros/tarifas/{{ t.codigo }}" id="f-tarifas-{{ t.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
+    <td data-label="Tarifa">{{ t.codigo }}</td><td data-label="Descripción">{{ t.descripcion }}</td>
+    <td data-label="Descuento (%)"><input form="f-tarifas-{{ t.codigo }}" name="descuento_pct" value="{{ t.descuento_pct }}" style="width:5rem" {{ '' if puede else 'readonly' }} aria-label="Descuento"></td>
+    <td data-label=""><form method="post" action="/maestros/tarifas/{{ t.codigo }}" id="f-tarifas-{{ t.codigo }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 <h2>Formas de pago</h2>
-<table><tbody>{% for f in formas_pago %}<tr><td>{{ f.codigo }}</td><td>{{ f.descripcion }}</td></tr>{% endfor %}</tbody></table>
+<table class="sin-tarjetas"><tbody>{% for f in formas_pago %}<tr><td>{{ f.codigo }}</td><td>{{ f.descripcion }}</td></tr>{% endfor %}</tbody></table>
 
 {% elif seccion == 'parametros' %}
-<table>
+<table class="tarjetas">
   <thead><tr><th>Parámetro</th><th>Valor</th><th>Unidad</th><th>Descripción</th><th></th></tr></thead>
   <tbody>
   {% for p in parametros %}
   <tr>
-    <td><code>{{ p.clave }}</code></td>
-    <td><input form="f-parametros-{{ p.clave }}" name="valor" value="{{ p.valor }}" style="width:7rem" {{ '' if puede else 'readonly' }} aria-label="Valor de {{ p.clave }}"></td>
-    <td>{{ p.unidad }}</td><td>{{ p.descripcion }}</td>
-    <td><form method="post" action="/maestros/parametros/{{ p.clave }}" id="f-parametros-{{ p.clave }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
+    <td data-label="Parámetro"><code>{{ p.clave }}</code></td>
+    <td data-label="Valor"><input form="f-parametros-{{ p.clave }}" name="valor" value="{{ p.valor }}" style="width:7rem" {{ '' if puede else 'readonly' }} aria-label="Valor de {{ p.clave }}"></td>
+    <td data-label="Unidad">{{ p.unidad }}</td><td data-label="Descripción">{{ p.descripcion }}</td>
+    <td data-label=""><form method="post" action="/maestros/parametros/{{ p.clave }}" id="f-parametros-{{ p.clave }}">{% if puede %}<button type="submit" class="gris">Guardar</button>{% endif %}</form></td>
   </tr>
   {% endfor %}
   </tbody>

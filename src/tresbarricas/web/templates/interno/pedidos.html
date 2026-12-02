@@ -12,19 +12,19 @@
 </form>
 <p class="muted">{{ total|num }} pedidos.</p>
 <div class="tabla-scroll">
-<table>
+<table class="tarjetas">
   <thead><tr><th>Número</th><th>Cliente</th><th>Canal</th><th>Creado</th><th>Entrega</th><th>Estado</th><th class="num">Cajas</th><th class="num">Importe base</th></tr></thead>
   <tbody>
   {% for p in pedidos %}
     <tr>
-      <td><a href="/pedidos/{{ p.numero }}">{{ p.numero }}</a>{% if p.urgente %} <span class="badge rojo">urgente</span>{% endif %}</td>
-      <td>{{ p.cliente_codigo }} · {{ p.cliente.nombre }}</td>
-      <td>{{ p.canal }}</td>
-      <td>{{ p.creado_en|fecha_hora }}</td>
-      <td>{{ p.fecha_entrega|fecha }}</td>
-      <td><span class="badge {{ p.estado|badge }}">{{ p.estado|estado }}</span></td>
-      <td class="num">{{ p.total_cajas }}</td>
-      <td class="num">{{ p.importe_base|eur }}</td>
+      <td data-label="Número"><a href="/pedidos/{{ p.numero }}">{{ p.numero }}</a>{% if p.urgente %} <span class="badge rojo">urgente</span>{% endif %}</td>
+      <td data-label="Cliente">{{ p.cliente_codigo }} · {{ p.cliente.nombre }}</td>
+      <td data-label="Canal">{{ p.canal }}</td>
+      <td data-label="Creado">{{ p.creado_en|fecha_hora }}</td>
+      <td data-label="Entrega">{{ p.fecha_entrega|fecha }}</td>
+      <td data-label="Estado"><span class="badge {{ p.estado|badge }}">{{ p.estado|estado }}</span></td>
+      <td class="num" data-label="Cajas">{{ p.total_cajas }}</td>
+      <td class="num" data-label="Importe base">{{ p.importe_base|eur }}</td>
     </tr>
   {% else %}
     <tr><td colspan="8" class="muted">No hay pedidos con esos filtros.</td></tr>

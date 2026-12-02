@@ -14,7 +14,7 @@
   <h2>{{ c.codigo }} · {{ c.nombre }}</h2>
   <p class="muted">Ventana {{ c.ventana_inicio }}–{{ c.ventana_fin }} · media {{ c.cajas_media }} cajas{% if sugerida %} · entrega sugerida <strong>{{ sugerida|fecha_larga }}</strong> (según sus días de reparto){% endif %}</p>
   {% if ultimo %}<p><button type="button" class="gris" id="repetir" data-lineas='{{ ultimo.lineas|map(attribute="articulo_codigo")|list|tojson }}' data-bultos='{{ ultimo.lineas|map(attribute="bultos")|list|tojson }}'>Repetir el último pedido ({{ ultimo.numero }}, {{ ultimo.total_cajas }} cajas)</button></p>{% endif %}
-  <div class="tabla-scroll"><table id="lineas"><thead><tr><th>Artículo</th><th class="num">Cajas</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="tabla-scroll"><table class="tarjetas" id="lineas"><thead><tr><th>Artículo</th><th class="num">Cajas</th><th></th></tr></thead><tbody></tbody></table></div>
   <div class="acciones"><button type="button" class="gris" id="anadir">Añadir artículo</button></div>
   <p id="total-cajas" aria-live="polite"></p>
   <div class="form-row">

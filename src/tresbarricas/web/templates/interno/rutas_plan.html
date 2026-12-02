@@ -44,20 +44,20 @@
 <div class="card">
   <h2>Paradas</h2>
   <div class="tabla-scroll">
-  <table>
+  <table class="tarjetas">
     <thead><tr><th>Furgoneta</th><th>Vuelta</th><th>#</th><th>Pedido</th><th>Cliente</th><th>Ventana</th><th class="num">Cajas</th><th>Llegada prevista</th><th>Franja avisada</th>{% if puede_escribir and plan.estado == 'borrador' %}<th>Mover a</th>{% endif %}</tr></thead>
     <tbody>
     {% for par in paradas %}
       <tr>
-        <td>{{ par.vehiculo_codigo or 'Aplazado' }}</td><td>{{ par.vuelta or '—' }}</td><td>{{ par.orden }}</td>
-        <td><a href="/pedidos/{{ par.pedido.numero }}">{{ par.pedido.numero }}</a></td>
-        <td>{{ par.cliente_codigo }} · {{ par.cliente.nombre }} <small class="muted">({{ par.cliente.zona_codigo }})</small></td>
-        <td>{{ par.cliente.ventana_inicio }}–{{ par.cliente.ventana_fin }}</td>
-        <td class="num">{{ par.pedido.total_cajas }}</td>
-        <td>{{ par.llegada_prevista or '—' }}</td>
-        <td>{% if par.franja_aviso_inicio %}{{ par.franja_aviso_inicio }}–{{ par.franja_aviso_fin }}{% else %}—{% endif %}</td>
+        <td data-label="Furgoneta">{{ par.vehiculo_codigo or 'Aplazado' }}</td><td data-label="Vuelta">{{ par.vuelta or '—' }}</td><td data-label="#">{{ par.orden }}</td>
+        <td data-label="Pedido"><a href="/pedidos/{{ par.pedido.numero }}">{{ par.pedido.numero }}</a></td>
+        <td data-label="Cliente">{{ par.cliente_codigo }} · {{ par.cliente.nombre }} <small class="muted">({{ par.cliente.zona_codigo }})</small></td>
+        <td data-label="Ventana">{{ par.cliente.ventana_inicio }}–{{ par.cliente.ventana_fin }}</td>
+        <td class="num" data-label="Cajas">{{ par.pedido.total_cajas }}</td>
+        <td data-label="Llegada prevista">{{ par.llegada_prevista or '—' }}</td>
+        <td data-label="Franja avisada">{% if par.franja_aviso_inicio %}{{ par.franja_aviso_inicio }}–{{ par.franja_aviso_fin }}{% else %}—{% endif %}</td>
         {% if puede_escribir and plan.estado == 'borrador' %}
-        <td>
+        <td data-label="Mover a">
           <form method="post" action="/v2/rutas/plan/{{ plan.id }}/mover" class="form-row" style="grid-template-columns:1fr auto">
             <input type="hidden" name="parada_id" value="{{ par.id }}">
             <select name="destino" aria-label="Mover parada {{ par.id }}">

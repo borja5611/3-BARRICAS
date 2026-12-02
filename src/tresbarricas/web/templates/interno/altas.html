@@ -4,19 +4,19 @@
 <h1>Solicitudes de alta</h1>
 <p class="muted">Llegan desde «Hazte cliente» de la web pública y desde mensajes descartados de remitentes desconocidos. Compromiso: llamar en 1 día laborable.</p>
 <div class="tabla-scroll">
-<table>
+<table class="tarjetas">
   <thead><tr><th>#</th><th>Fecha</th><th>Local</th><th>Contacto</th><th>Municipio</th><th>Mensaje</th><th>Estado</th><th></th></tr></thead>
   <tbody>
   {% for a in altas %}
     <tr>
-      <td>{{ a.id }}</td>
-      <td>{{ a.fecha|fecha_hora }}</td>
-      <td>{{ a.nombre_local }}<br><small class="muted">{{ a.tipo }}</small></td>
-      <td>{{ a.contacto }}<br><small>{{ a.telefono }} {{ a.email }}</small></td>
-      <td>{{ a.municipio }}</td>
-      <td><small>{{ a.mensaje }}</small></td>
-      <td><span class="badge {{ a.estado|badge }}">{{ a.estado }}</span>{% if a.asignada_a %}<br><small class="muted">{{ a.asignada_a }}</small>{% endif %}</td>
-      <td>
+      <td data-label="#">{{ a.id }}</td>
+      <td data-label="Fecha">{{ a.fecha|fecha_hora }}</td>
+      <td data-label="Local">{{ a.nombre_local }}<br><small class="muted">{{ a.tipo }}</small></td>
+      <td data-label="Contacto">{{ a.contacto }}<br><small>{{ a.telefono }} {{ a.email }}</small></td>
+      <td data-label="Municipio">{{ a.municipio }}</td>
+      <td data-label="Mensaje"><small>{{ a.mensaje }}</small></td>
+      <td data-label="Estado"><span class="badge {{ a.estado|badge }}">{{ a.estado }}</span>{% if a.asignada_a %}<br><small class="muted">{{ a.asignada_a }}</small>{% endif %}</td>
+      <td data-label="">
         {% if a.estado in ['nueva', 'contactada'] %}
         <form method="post" action="/altas/{{ a.id }}" class="acciones" style="margin:0">
           {% if a.estado == 'nueva' %}<button type="submit" name="estado" value="contactada" class="gris">Contactada</button>{% endif %}

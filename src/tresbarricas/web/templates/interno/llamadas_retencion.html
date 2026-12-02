@@ -4,10 +4,10 @@
 <p><a href="/llamadas">← Llamadas</a></p>
 <h1>Retención de audios ({{ dias }} días)</h1>
 <p class="muted">Los audios vencidos no se borran solos. Al eliminarlos se conserva la transcripción.</p>
-<table>
+<table class="tarjetas">
   <thead><tr><th>#</th><th>Recibida</th><th>Teléfono</th><th>Clasificación</th></tr></thead>
   <tbody>
-  {% for ll in vencidas %}<tr><td><a href="/llamadas/{{ ll.id }}">{{ ll.id }}</a></td><td>{{ ll.recibida_en|fecha_hora }}</td><td>{{ ll.telefono or '—' }}</td><td>{{ ll.clasificacion or '—' }}</td></tr>
+  {% for ll in vencidas %}<tr><td data-label="#"><a href="/llamadas/{{ ll.id }}">{{ ll.id }}</a></td><td data-label="Recibida">{{ ll.recibida_en|fecha_hora }}</td><td data-label="Teléfono">{{ ll.telefono or '—' }}</td><td data-label="Clasificación">{{ ll.clasificacion or '—' }}</td></tr>
   {% else %}<tr><td colspan="4" class="muted">No hay audios vencidos.</td></tr>{% endfor %}
   </tbody>
 </table>
