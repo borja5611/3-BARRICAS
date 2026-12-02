@@ -134,12 +134,40 @@ def dir_trafico() -> Path:
     return config.settings.motor_dir / "trafico"
 
 
+def huella(perfil: Perfil) -> str:
+    """Hash corto (8) de los factores del perfil: identifica un perfil aunque compartan mes (v4, 11.14)."""
+    import hashlib
+
+    return hashlib.sha256(np.round(np.asarray(perfil.factores, dtype=float), 4).tobytes()).hexdigest()[:8]
+
+
 def guardar(perfil: Perfil, nombre: str | None = None) -> Path:
     d = dir_trafico()
     d.mkdir(parents=True, exist_ok=True)
     path = d / (nombre or f"{perfil.version.replace('trafico-', 'perfil_')}.json")
     path.write_text(json.dumps(perfil.to_json(), ensure_ascii=False), encoding="utf-8")
     return path
+
+
+def guardar_versionado(perfil: Perfil, etiqueta: str) -> Path:
+    """`perfil_madrid_<AAAAMM>_<hash8>.json`; nunca sobrescribe: si ya existe el mismo, se reutiliza (11.14).
+    La versión del perfil pasa a ser `trafico-madrid-<AAAAMM>-<hash8>`. El campeón no cambia: un perfil nuevo
+    solo entra a través de un aspirante y su promoción."""
+    h = huella(perfil)
+    perfil.version = f"trafico-madrid-{etiqueta}-{h}"
+    path = dir_trafico() / f"perfil_madrid_{etiqueta}_{h}.json"
+    if path.exists():
+        return path
+    return guardar(perfil, path.name)
+
+
+def fichero_de_version(version: str) -> Path | None:
+    """Fichero de un perfil por su versión (`trafico-madrid-202610` o `trafico-madrid-202610-ab12cd34`)."""
+    if not version or not version.startswith("trafico-madrid-"):
+        return None
+    resto = version.removeprefix("trafico-madrid-").replace("-", "_")
+    f = dir_trafico() / f"perfil_madrid_{resto}.json"
+    return f if f.exists() else None
 
 
 def guardar_defecto() -> Path:

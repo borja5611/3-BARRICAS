@@ -59,7 +59,8 @@ def _entrenar(args) -> None:
     from .trainer import loop
 
     db.configure(config.settings.db_url)
-    loop.entrenar(horas=args.horas, reanudar=args.reanudar, nucleos=args.nucleos, red=not args.sin_red)
+    loop.entrenar(horas=args.horas, reanudar=args.reanudar, nucleos=args.nucleos, red=not args.sin_red,
+                  hasta_estancar=args.hasta_estancar, noche=args.noche)
 
 
 def _captar(args) -> None:
@@ -90,6 +91,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--reanudar", action="store_true")
     s.add_argument("--nucleos", type=int, default=0)
     s.add_argument("--sin-red", action="store_true", help="No descarga meses nuevos de tráfico en E1")
+    s.add_argument("--hasta-estancar", action="store_true", help="Para tras 3 ciclos seguidos sin aspirante ni mejora del calendario")
+    s.add_argument("--noche", action="store_true", help="Entrena de 22:00 a 07:00 y luego para")
     s.set_defaults(fn=_entrenar)
     sub.add_parser("captar", help="Extrae y puntúa establecimientos de OSM").set_defaults(fn=_captar)
     args = p.parse_args(argv)

@@ -1,4 +1,4 @@
-"""Versiones del motor (11.4): promover un aspirante o restaurar cualquier versión anterior. Siempre por una persona."""
+"""Versiones del motor (11.4): promover un aspirante o restaurar una versión que ya fue campeona (v4, 11.17). Siempre por una persona."""
 
 from __future__ import annotations
 
@@ -87,4 +87,7 @@ def restaurar(session: Session, version_id: int, usuario: str) -> dict:
         raise HTTPException(404)
     if v.estado == "campeon":
         raise HTTPException(409, "Esa versión ya es la campeona.")
+    if v.promovida_en is None:
+        # v4 (11.17): restaurar un aspirante nunca promovido equivaldría a promoverlo sin revisar
+        raise HTTPException(409, "Solo se pueden restaurar versiones que ya fueron campeonas. Esta nunca se promovió.")
     return _activar(session, v, usuario, "restaurar_version_motor")

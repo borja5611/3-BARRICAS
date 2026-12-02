@@ -115,6 +115,12 @@ def _retencion(args) -> None:
     retencion.ejecutar()
 
 
+def _regenerar(args) -> None:
+    from .trainer import regenerar
+
+    regenerar.main()
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python tasks.py", description="Comandos de 3-BARRICAS v4")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -129,6 +135,7 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=_tunel)
     sub.add_parser("visor-exportar", help="Copia el visor estático a dist/visor/ con los pasos de publicación").set_defaults(fn=_visor_exportar)
     sub.add_parser("retencion", help="Lista y, tras confirmar con SI, elimina fotos (2 años) y posiciones GPS (30 días) vencidas").set_defaults(fn=_retencion)
+    sub.add_parser("regenerar-tramos-sinteticos", help="Copia de seguridad y recálculo de los tramos sintéticos sobre el perfil de Madrid").set_defaults(fn=_regenerar)
     args = p.parse_args(argv)
     args.fn(args)
     return 0

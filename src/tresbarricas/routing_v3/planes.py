@@ -56,6 +56,7 @@ class Contexto:
     version_motor: str
     segundos: float
     calendario: int
+    sin_mejora: int | None = None  # v4 (11.12): el del campeón manda en el plan diario
 
 
 _routers: dict[tuple, Router] = {}
@@ -91,18 +92,26 @@ def contexto(session: Session) -> Contexto:
             correccion = leg_learning.cargar_correccion(Path(ruta_corr))
         except Exception:  # noqa: BLE001 - sin corrección si el fichero no está
             correccion = None
+    # v4 (11.8): la corrección solo se aplica sobre el perfil con el que se aprendió
+    if correccion is not None and getattr(correccion, "perfil_ref", None) != referencia_perfil(perfil):
+        correccion = None
     segundos = float(comp.get("segundos_optimizacion") or utils.param_float(session, "segundos_optimizacion", 20))
-    return Contexto(g, perfil, correccion, v.nombre if v else "motor", segundos, int(comp.get("calendario") or 1))
+    sin_mejora = comp.get("sin_mejora")
+    return Contexto(g, perfil, correccion, v.nombre if v else "motor", segundos, int(comp.get("calendario") or 1) if str(comp.get("calendario") or "1").isdigit() else 1,
+                    int(sin_mejora) if sin_mejora else None)
 
 
 def _perfil_por_version(version: str | None) -> perfiles.Perfil:
     if not version or version == perfiles.VERSION_DEFECTO:
         return perfiles.perfil_defecto() if version else perfiles.perfil_activo()
-    d = perfiles.dir_trafico()
-    nombre = version.replace("trafico-madrid-", "perfil_madrid_") + ".json"
-    if (d / nombre).exists():
-        return perfiles.cargar(d / nombre)
+    f = perfiles.fichero_de_version(version)
+    if f is not None:
+        return perfiles.cargar(f)
     return perfiles.perfil_activo()
+
+
+def referencia_perfil(perfil: perfiles.Perfil) -> dict:
+    return {"nombre": perfil.version, "hash": perfiles.huella(perfil)}
 
 
 # ---------------------------------------------------------------------------
@@ -199,7 +208,7 @@ def config_ruta(session: Session, fecha: date, ruta: str, ctx: Contexto, salida:
         litros_100km=float(params.get("litros_100km", 9)), penalizacion_recarga=float(params.get("penalizacion_vuelta_extra_eur", 80)),
         minutos_recarga=float(params.get("minutos_carga_deposito", 20)),
         segundos=segundos if segundos is not None else min(ctx.segundos, config.settings.solver_seconds * 2),
-        sin_mejora=config.settings.solver_no_improvement,
+        sin_mejora=ctx.sin_mejora or config.settings.solver_no_improvement,
         nodo_algete=alg, algete=ALGETE, nodo_fin=nodo_fin, fin_punto=fin_punto, version_motor=ctx.version_motor,
     )
 

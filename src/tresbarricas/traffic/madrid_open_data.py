@@ -34,6 +34,42 @@ TITULO_PUNTOS = "Tráfico. Ubicación de los puntos de medida del tráfico"
 ATRIBUCION = "Datos de tráfico: Ayuntamiento de Madrid, portal de datos abiertos"
 MAX_DIST_M = 30.0
 RE_MES = re.compile(r"(\d{2})-(\d{4})\.zip$", re.IGNORECASE)
+# v4 (11.13): nombres antiguos del catálogo. Patrones reconocidos (mes y año en cualquier orden, separados o
+# no, o el mes escrito): «10-2026.zip», «2026-10.zip», «202610.zip», «10_2026.zip», «octubre-2018.zip»,
+# «OCT_2018.zip», «2018_octubre.zip». Lo que no encaja se anota como «no reconocido» en el registro.
+MESES_TEXTO = {"enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6, "julio": 7, "agosto": 8,
+               "septiembre": 9, "setiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12,
+               "ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7, "ago": 8, "sep": 9, "oct": 10, "nov": 11, "dic": 12}
+PATRONES_MES = [
+    (re.compile(r"(?<!\d)(\d{1,2})[-_.](\d{4})(?!\d)"), "mm_aaaa"),
+    (re.compile(r"(?<!\d)(\d{4})[-_.](\d{1,2})(?!\d)"), "aaaa_mm"),
+    (re.compile(r"(?<!\d)(20\d{2})(\d{2})(?!\d)"), "aaaamm"),
+    (re.compile(r"([a-záéíóú]+)[-_ .]?(\d{4})", re.IGNORECASE), "texto_aaaa"),
+    (re.compile(r"(\d{4})[-_ .]?([a-záéíóú]+)", re.IGNORECASE), "aaaa_texto"),
+]
+
+
+def mes_de_nombre(nombre: str) -> str | None:
+    """«AAAAMM» a partir del nombre de un fichero del catálogo; None si no se reconoce."""
+    base = nombre.rsplit("/", 1)[-1]
+    base = re.sub(r"\.(zip|csv)$", "", base, flags=re.IGNORECASE)
+    for rx, tipo in PATRONES_MES:
+        for m in rx.finditer(base):
+            a, b = m.group(1), m.group(2)
+            try:
+                if tipo == "mm_aaaa":
+                    mes, ano = int(a), int(b)
+                elif tipo in ("aaaa_mm", "aaaamm"):
+                    ano, mes = int(a), int(b)
+                elif tipo == "texto_aaaa":
+                    mes, ano = MESES_TEXTO.get(a.lower()), int(b)
+                else:
+                    ano, mes = int(a), MESES_TEXTO.get(b.lower())
+            except ValueError:
+                continue
+            if mes and 1 <= mes <= 12 and 2000 <= ano <= 2100:
+                return f"{ano}{mes:02d}"
+    return None
 
 
 def dir_descargas() -> Path:
@@ -69,11 +105,18 @@ def recursos_mensuales() -> list[tuple[str, str]]:
     """[(«AAAAMM», url)] de los ZIP mensuales, del más antiguo al más reciente."""
     paquete = _buscar(TITULO_HISTORICO)
     out = []
+    no_reconocidos = []
     for res in paquete.get("resources", []):
         url = res.get("url") or ""
-        m = RE_MES.search(url)
-        if m and (res.get("format") or "").upper() == "ZIP":
-            out.append((f"{m.group(2)}{m.group(1)}", url))
+        if (res.get("format") or "").upper() != "ZIP" and not url.lower().endswith(".zip"):
+            continue
+        mes = mes_de_nombre(url)
+        if mes:
+            out.append((mes, url))
+        else:
+            no_reconocidos.append(url.rsplit("/", 1)[-1])
+    if no_reconocidos:
+        _registro(f"Tráfico Madrid: {len(no_reconocidos)} ficheros no reconocidos: {', '.join(no_reconocidos[:20])}")
     return sorted(set(out))
 
 
@@ -370,7 +413,7 @@ def datos_trafico(meses: int = 12) -> dict:
             raise ValueError("Ningún mes se ha podido procesar")
         etiqueta = recursos[-1][0]
         perfil = construir_perfil(resumenes, asociacion, etiqueta)
-        path = perfiles.guardar(perfil, f"perfil_madrid_{etiqueta}.json")
+        path = perfiles.guardar_versionado(perfil, etiqueta)  # nunca sobrescribe ni cambia al campeón (11.14)
         info = {"perfil": path.name, "puntos": perfil.puntos, "celdas_con_datos": perfil.celdas_con_datos(), "meses": [m for m, _ in recursos]}
         _registro(f"Perfil Madrid guardado: {json.dumps(info, ensure_ascii=False)}")
         return info

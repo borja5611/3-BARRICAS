@@ -27,8 +27,11 @@ def test_un_ciclo_corto_no_promueve_solo(mundo_entreno):
     assert etapas_ciclo == ["E1", "E2", "E3", "E4", "E5", "E6"]
     assert all({"ciclo", "etapa", "inicio", "fin", "metricas"} <= set(x) for x in registro)
     cp = loop.ultimo_checkpoint()
-    for f in ["estado.json", "metricas.json", "calendario.json", "correccion.joblib", "demanda.joblib"]:
+    for f in ["estado.json", "metricas.json", "calendario.json", "demanda.joblib"]:
         assert (cp / f).exists(), f
+    # v4 (11.8): la corrección solo se guarda si mejora a «sin corrección» con intervalo > 0
+    e2 = [x for x in registro if x["etapa"] == "E2"][-1]["metricas"]
+    assert (cp / "correccion.joblib").exists() == bool(e2.get("adoptada"))
     assert not loop.ruta_bloqueo().exists()  # el bloqueo se libera al terminar
     s = db.new_session()
     campeones = s.scalars(select(VersionMotor).where(VersionMotor.estado == "campeon")).all()
@@ -119,7 +122,10 @@ def test_pantalla_motor_y_promocion_manual(mundo_login, mundo):
     mundo.commit()
     c = mundo_login("gerencia")
     assert "Promover aspirante" in c.get("/motor").text
+    # v4 (11.17): sin escribir PROMOVER no se promueve
     r = c.post(f"/motor/{asp.id}/promover", follow_redirects=True)
+    assert "escribe PROMOVER" in r.text
+    r = c.post(f"/motor/{asp.id}/promover", data={"confirmacion": "PROMOVER"}, follow_redirects=True)
     assert "Aspirante promovido" in r.text and "1 clientes cambian de día" in r.text
     mundo.expire_all()
     assert mundo.get(VersionMotor, asp.id).estado == "campeon" and mundo.get(VersionMotor, asp.id).promovida_por == "gerencia"
@@ -132,7 +138,7 @@ def test_pantalla_motor_y_promocion_manual(mundo_login, mundo):
     assert "Versión restaurada" in r.text
     mundo.expire_all()
     assert sorted(cd.dia_semana for cd in mundo.scalars(select(ClienteDia).where(ClienteDia.cliente_codigo == cliente))) == sorted(cal[cliente])
-    assert c.post(f"/motor/{campeon.id}/promover").status_code == 409  # ya es campeón (y no es aspirante)
+    assert c.post(f"/motor/{campeon.id}/promover", data={"confirmacion": "PROMOVER"}).status_code == 409  # ya es campeón (y no es aspirante)
 
 
 def test_validar_sin_clave_explica_como_activarla(mundo_login):

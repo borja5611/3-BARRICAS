@@ -135,7 +135,10 @@ def motor(request: Request, user: Usuario = Depends(auth.require_route("/motor")
 
 
 @router.post("/motor/{version_id}/promover")
-def promover(version_id: int, user: Usuario = Depends(auth.require_route("/motor")), session: Session = Depends(get_session)):
+def promover(version_id: int, confirmacion: str = Form(""), user: Usuario = Depends(auth.require_route("/motor")), session: Session = Depends(get_session)):
+    # v4 (11.17): promover exige ver el panel de recomendación y escribir PROMOVER
+    if confirmacion.strip() != "PROMOVER":
+        return RedirectResponse("/motor?error=Para promover escribe PROMOVER en la casilla de confirmación#promocion", status_code=303)
     r = versiones.promover(session, version_id, user.usuario)
     session.commit()
     return RedirectResponse(f"/motor?ok=Aspirante promovido por {user.nombre}: {r['clientes_cambiados']} clientes cambian de día", status_code=303)
