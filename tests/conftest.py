@@ -93,7 +93,7 @@ def url_panel() -> str:
 
 
 def do_login(client: TestClient, usuario: str, password: str = "demo1234"):
-    url = "/portal/login" if usuario.startswith("c0") else url_panel()
+    url = "/clientes" if usuario.startswith("c0") else url_panel()  # v4: área de clientes en /clientes
     return client.post(url, data={"usuario": usuario, "password": password}, follow_redirects=False)
 
 

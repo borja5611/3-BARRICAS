@@ -52,7 +52,7 @@ def test_repetir_y_enviar_pedido(login, session):
     assert p.canal == "portal"
     assert p.estado in {"CONFIRMADO", "PENDIENTE_CONFIRMACION"}
     if sum(esperado.values()) >= 3:
-        assert p.estado == "CONFIRMADO"
+        assert p.estado == "PENDIENTE_CONFIRMACION"  # v4 (13): el portal nunca confirma solo
         assert p.fecha_entrega.isoformat() == "2026-12-02"  # CHA: lunes y miércoles
     assert c.get(f"/portal/pedidos/{p.numero}").status_code == 200
 

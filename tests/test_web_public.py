@@ -67,7 +67,7 @@ def test_home_contenido(client):
     assert "3BARRICAS" in html
     assert "Grandes bodegas, servidas en tu local en toda la Comunidad de Madrid" in html
     assert "Distribuidor de vino y champagne para hostelería desde Algete" in html
-    assert 'href="/portal/login"' in html and "Hazte cliente" in html
+    assert 'href="/clientes"' in html and "Hazte cliente" in html  # v4: área de clientes
     assert html.count('class="bodega-card"') == 12
     assert "Pides antes de las 18:00" in html
     assert "Chamberí" in html and "lunes y miércoles" in html

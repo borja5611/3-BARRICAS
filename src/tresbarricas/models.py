@@ -717,3 +717,15 @@ class CargaParada(Base):
     cargado_ts: Mapped[datetime] = mapped_column(DateTime)
     usuario: Mapped[str] = mapped_column(String(32))
     anulado_ts: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # desmarcada (no se borra)
+
+
+class EnlaceCliente(Base):
+    """Enlace de acceso de un solo uso al área de clientes (13): se guarda el SHA-256, nunca el token."""
+
+    __tablename__ = "enlace_cliente"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(160), index=True)
+    usuario: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    token_hash: Mapped[str] = mapped_column(String(64), index=True)
+    creado_ts: Mapped[float] = mapped_column(Float)
+    usado_ts: Mapped[float | None] = mapped_column(Float, nullable=True)

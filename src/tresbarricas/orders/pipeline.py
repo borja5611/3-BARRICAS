@@ -170,8 +170,10 @@ def enviar(
     )
     _registrar_hallazgos(session, pedido, res)
     audit.log(session, usuario, "crear_pedido", f"pedido:{pedido.numero}", canal=canal, reglas=res.reglas)
-    if canal == "portal" and not res.hallazgos:
-        confirmar(session, pedido, usuario, automatico=True)
+    if canal == "portal":
+        # v4 (13): todo pedido del portal entra a validación en la oficina y nunca se aprueba solo
+        # (en la v2, sin hallazgos, se confirmaba automáticamente)
+        transicion(pedido, "PENDIENTE_CONFIRMACION")
     else:
         transicion(pedido, "PENDIENTE_CONFIRMACION")
         if confirmar_ahora and not res.bloqueantes:

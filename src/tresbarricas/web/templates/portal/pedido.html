@@ -4,6 +4,7 @@
 <p><a href="/portal">← Inicio</a></p>
 {% if enviado %}<div class="aviso ok">Pedido enviado. {% if p.estado == 'CONFIRMADO' %}Te lo llevamos el {{ p.fecha_entrega|fecha_larga }}.{% else %}Administración lo revisará en breve.{% endif %}</div>{% endif %}
 <h1>Pedido {{ p.numero }}</h1>
+{% if eta %}<div class="aviso info" role="status">Llegada estimada entre {{ eta[0] }} y {{ eta[1] }}.</div>{% endif %}
 <p><span class="badge {{ p.estado|badge }}">{% if p.estado == 'PLANIFICADO' %}En reparto el {{ p.fecha_entrega|fecha }}{% else %}{{ p.estado|estado }}{% endif %}</span></p>
 <div class="card">
   <ul class="timeline">{% for t in timeline %}<li class="{{ t.clase }}">{{ t.texto }}</li>{% endfor %}</ul>

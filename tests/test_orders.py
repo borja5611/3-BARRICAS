@@ -49,9 +49,10 @@ def test_pedido_telefono_pasa_por_pendiente_y_se_confirma(session):
     assert json.loads(out.read_text(encoding="utf-8"))["plantilla"] == "recibido"
 
 
-def test_portal_sin_incidencias_confirma_automaticamente(session):
+def test_portal_sin_incidencias_queda_a_validacion(session):
+    """v4 (13): todo pedido del portal entra a validación en la oficina; nunca se aprueba solo."""
     p = _crear(session, canal="portal")
-    assert p.estado == "CONFIRMADO"
+    assert p.estado == "PENDIENTE_CONFIRMACION"
 
 
 def test_portal_bajo_minimo_queda_pendiente(session):

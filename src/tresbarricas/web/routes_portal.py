@@ -136,6 +136,23 @@ async def actualizar_carrito(request: Request, user: Usuario = Depends(requiere_
     return RedirectResponse("/portal/carrito", status_code=303)
 
 
+def _eta(session: Session, p: Pedido) -> tuple[str, str] | None:
+    """Franja de llegada del día (H7) sin exponer la posición de la furgoneta (13)."""
+    from ..models import ParadaV3, PlanV3
+    from ..routing_v3 import vivo
+
+    if p.fecha_entrega != config.today():
+        return None
+    pv = session.scalar(select(ParadaV3).join(PlanV3, PlanV3.id == ParadaV3.plan_id)
+                        .where(ParadaV3.pedido_id == p.id, PlanV3.estado.in_(["aprobado", "en_curso"])).order_by(PlanV3.id.desc()))
+    if pv is None:
+        return None
+    try:
+        return vivo.eta_cliente(session, pv.plan, pv)
+    except Exception:  # noqa: BLE001 - sin hora estimada si no se puede calcular
+        return None
+
+
 @router.get("/portal/pedidos/{numero}")
 def pedido(numero: str, request: Request, user: Usuario = Depends(requiere_cliente), session: Session = Depends(get_session)):
     p = _pedido_propio(session, user, numero)
@@ -143,6 +160,7 @@ def pedido(numero: str, request: Request, user: Usuario = Depends(requiere_clien
     return render(
         request,
         "portal/pedido.html",
+        eta=_eta(session, p),
         p=p,
         parada=par,
         entrega=ent,

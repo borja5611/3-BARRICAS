@@ -140,7 +140,8 @@ def login(request: Request, usuario: str = Form(""), password: str = Form(""), n
 
 @router.get("/portal/login")
 def portal_login_form(request: Request):
-    return render(request, "portal/login.html")
+    """v4 (13): la entrada del cliente es /clientes (la plantilla antigua se conserva)."""
+    return RedirectResponse("/clientes", status_code=301)
 
 
 @router.post("/portal/login")

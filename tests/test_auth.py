@@ -48,7 +48,7 @@ def test_conductor_va_a_su_app(client):
 
 def test_login_muestra_usuarios_demo(client):
     assert "demo1234" in client.get(url_panel()).text
-    assert "c007" in client.get("/portal/login").text
+    assert "c007" in client.get("/portal/login").text  # redirige a /clientes
 
 
 def test_sin_sesion_404_neutro(client):
