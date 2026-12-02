@@ -195,3 +195,100 @@ def montar_visor(app) -> None:
 
 
 __all__ = ["router", "montar_visor", "datos_b", "config"]
+
+
+# ---------------------------------------------------------------------------
+# H6 · Entregas desde el móvil (capa B) y cierre por QR (oficina)
+# ---------------------------------------------------------------------------
+
+MAX_FOTO = int(1.5 * 1024 * 1024)
+
+
+@router.post("/c/{token}/parada/{parada_id}/estado")
+async def visor_b_estado(token: str, parada_id: int, request: Request, session: Session = Depends(get_session)):
+    from ..routing_v3 import ejecucion
+
+    r = enlaces.validar(session, token)
+    if r is None:
+        return JSONResponse({"detail": "Not Found"}, status_code=404, headers=CORS)
+    plan = r[0]
+    pv = session.get(ParadaV3, parada_id)
+    if pv is None or pv.plan_id != plan.id:
+        return JSONResponse({"detail": "Not Found"}, status_code=404, headers=CORS)
+    try:
+        datos = await request.json()
+    except ValueError:
+        return JSONResponse({"error": "JSON no válido"}, status_code=422, headers=CORS)
+    try:
+        res = ejecucion.marcar(session, plan, pv, str(datos.get("estado", "")), datos.get("ts_cliente"), f"enlace:{plan.ruta_codigo}", "token",
+                               datos.get("cajas"), datos.get("motivo"), str(datos.get("texto") or "")[:140], datos.get("llegada_ts"))
+    except HTTPException as exc:
+        session.rollback()
+        return JSONResponse({"error": exc.detail}, status_code=exc.status_code, headers=CORS)
+    session.commit()
+    return JSONResponse(res, headers=CORS)
+
+
+@router.post("/c/{token}/parada/{parada_id}/foto")
+async def visor_b_foto(token: str, parada_id: int, request: Request, session: Session = Depends(get_session)):
+    """Foto opcional del albarán firmado: máx. 1,5 MB, reescalada con Pillow a 1600 px (8.2)."""
+    import io
+
+    from PIL import Image
+
+    r = enlaces.validar(session, token)
+    pv = session.get(ParadaV3, parada_id) if r else None
+    if r is None or pv is None or pv.plan_id != r[0].id:
+        return JSONResponse({"detail": "Not Found"}, status_code=404, headers=CORS)
+    form = await request.form()
+    f = form.get("foto")
+    if f is None or not hasattr(f, "read"):
+        return JSONResponse({"error": "Falta la foto"}, status_code=422, headers=CORS)
+    data = await f.read()
+    if len(data) > MAX_FOTO:
+        return JSONResponse({"error": "La foto pasa de 1,5 MB"}, status_code=413, headers=CORS)
+    try:
+        img = Image.open(io.BytesIO(data)).convert("RGB")
+        img.thumbnail((1600, 1600))
+    except Exception:  # noqa: BLE001
+        return JSONResponse({"error": "No es una imagen válida"}, status_code=422, headers=CORS)
+    carpeta = config.settings.uploads_dir / "entregas"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    destino = carpeta / f"parada_v3_{pv.id}.jpg"
+    img.save(destino, "JPEG", quality=82)
+    pv.foto_entrega = str(destino)
+    audit.log(session, f"enlace:{r[0].ruta_codigo}", "foto_entrega", f"parada_v3:{pv.id}")
+    session.commit()
+    return JSONResponse({"ok": True}, headers=CORS)
+
+
+requiere_cierre = auth.require_seccion("/rutas/cierre")
+
+
+@router.get("/rutas/cierre")
+def cierre_pagina(request: Request, user: Usuario = Depends(requiere_cierre)):
+    return render(request, "interno/rutas_cierre.html", puede=user.rol in ("almacen", "administracion"))
+
+
+@router.post("/rutas/cierre")
+async def cierre_registrar(request: Request, user: Usuario = Depends(requiere_cierre), session: Session = Depends(get_session)):
+    from ..routing_v3 import ejecucion
+
+    if user.rol not in ("almacen", "administracion"):
+        raise HTTPException(403, "Solo almacén y administración registran cierres.")
+    if "application/json" in request.headers.get("content-type", ""):
+        texto = (await request.json()).get("codigo", "")
+    else:
+        texto = (await request.form()).get("codigo", "")
+    try:
+        res = ejecucion.aplicar_cierre(session, str(texto), user.usuario)
+    except HTTPException as exc:
+        session.rollback()
+        if "application/json" in request.headers.get("accept", ""):
+            return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
+        return render(request, "interno/rutas_cierre.html", status_code=exc.status_code, puede=True, mensaje_error=exc.detail, codigo=texto)
+    session.commit()
+    if "application/json" in request.headers.get("accept", ""):
+        return JSONResponse(res)
+    return render(request, "interno/rutas_cierre.html", puede=True, resultado=res,
+                  mensaje_ok=f"Ruta {res['ruta']} del {res['fecha']}: {res['registradas']} marcas registradas, {res['repetidas']} ya estaban")

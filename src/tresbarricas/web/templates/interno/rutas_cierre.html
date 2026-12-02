@@ -1,0 +1,49 @@
+{% extends "interno/base.html" %}
+{% block title %}Cierre de ruta por QR{% endblock %}
+{% block content %}
+<div class="cabecera-pagina"><div><h1>Cierre de ruta por QR</h1><p>Registra las entregas que el conductor marcó sin cobertura: escanea el QR de cierre de su móvil.</p></div></div>
+{% if resultado and resultado.errores %}<div class="aviso error"><strong>No se han podido registrar:</strong><ul>{% for e in resultado.errores %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<div class="rejilla">
+  <section class="bloque">
+    <h2>Con la cámara</h2>
+    <p class="muted" id="camara-ayuda">Pulsa «Escanear» y enfoca el QR de cierre que muestra el móvil del conductor.</p>
+    <video id="camara" playsinline muted style="width:100%;max-height:320px;background:#111;border-radius:10px" hidden></video>
+    <div class="acciones"><button type="button" id="escanear" class="gris">Escanear con la cámara</button></div>
+  </section>
+  <section class="bloque">
+    <h2>Pegando el texto</h2>
+    <form method="post" action="/rutas/cierre" id="form-cierre">
+      <label for="codigo">Código de cierre (empieza por 3B-CIERRE:)</label>
+      <textarea id="codigo" name="codigo" rows="5" required spellcheck="false">{{ codigo or '' }}</textarea>
+      <div class="acciones">{% if puede %}<button type="submit">Registrar entregas</button>{% else %}<span class="muted">Solo almacén y administración registran cierres.</span>{% endif %}</div>
+    </form>
+    <p class="muted">Con un móvil: escanea el QR con la cámara, copia el texto y pégalo aquí. Las marcas repetidas no se duplican.</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var b = document.getElementById("escanear"), v = document.getElementById("camara"), ayuda = document.getElementById("camara-ayuda");
+  if (!("BarcodeDetector" in window) || !navigator.mediaDevices) {
+    ayuda.textContent = "Este navegador no lee QR con la cámara: escanéalo con un móvil y pega el texto.";
+    b.disabled = true; return;
+  }
+  b.addEventListener("click", function () {
+    var det = new window.BarcodeDetector({ formats: ["qr_code"] });
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (flujo) {
+      v.hidden = false; v.srcObject = flujo; v.play();
+      var parar = function () { flujo.getTracks().forEach(function (t) { t.stop(); }); v.hidden = true; };
+      (function buscar() {
+        det.detect(v).then(function (cods) {
+          var c = cods.filter(function (x) { return (x.rawValue || "").indexOf("3B-CIERRE:") === 0; })[0];
+          if (c) { parar(); document.getElementById("codigo").value = c.rawValue; if (window.tbToast) { window.tbToast("QR leído", "ok"); } return; }
+          requestAnimationFrame(buscar);
+        }).catch(function () { requestAnimationFrame(buscar); });
+      })();
+    }).catch(function () { ayuda.textContent = "No se ha podido abrir la cámara. Pega el texto del QR."; });
+  });
+})();
+</script>
+{% endblock %}

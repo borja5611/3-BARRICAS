@@ -53,7 +53,10 @@ def entrega(session: Session, par: Parada, ahora: datetime) -> TramoReal | None:
     plan, pv3, anterior = ctx
     pv3.llegada_real = par.llegada_real or ahora
     pv3.salida_real = ahora
-    pv3.estado = par.estado
+    # v4 (8.1): estados del móvil; la app con usuario marca con origen «conductor»
+    pv3.estado = {"entregada_con_incidencia": "parcial"}.get(par.estado, par.estado)
+    pv3.entregada_ts = ahora
+    pv3.origen_marca = "conductor"
     if anterior is not None:
         salida = anterior.salida_real
         desde = anterior.cliente_codigo
@@ -68,10 +71,11 @@ def entrega(session: Session, par: Parada, ahora: datetime) -> TramoReal | None:
             fecha=plan.fecha, ruta_codigo=plan.ruta_codigo, desde=desde, hasta=pv3.cliente_codigo, salida_real=salida,
             llegada_real=pv3.llegada_real, minutos_previstos=previstos,
             minutos_reales=round((pv3.llegada_real - salida).total_seconds() / 60, 2), km_previstos=km,
-            franja=perfiles.franja_de_minuto(salida.hour * 60 + salida.minute),
+            franja=perfiles.franja_de_minuto(salida.hour * 60 + salida.minute), origen="entrega",
+            perfil_ref=str((plan.kpis_json or {}).get("plan", {}).get("perfil_trafico", "")),
         )
         session.add(tramo)
-    if all(p.estado not in {"pendiente", "en_camino"} for p in plan.paradas):
+    if all(p.estado not in {"pendiente", "en_camino", "en_curso"} for p in plan.paradas):
         plan.estado = "cerrado"
     return tramo
 

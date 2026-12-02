@@ -164,7 +164,8 @@
     if (tipo === "entregada") {
       $("dlg-titulo").textContent = "Entregada · " + p[1];
       cuerpo.innerHTML = '<label>Cajas entregadas</label><div class="contador-cajas"><button type="button" class="boton sec" data-d="-1" aria-label="Una caja menos">−</button><output id="n-cajas">' + p[5] +
-        '</output><button type="button" class="boton sec" data-d="1" aria-label="Una caja más">+</button></div><p class="ayuda">Pedido: ' + p[5] + " cajas.</p>";
+        '</output><button type="button" class="boton sec" data-d="1" aria-label="Una caja más">+</button></div><p class="ayuda">Pedido: ' + p[5] + " cajas.</p>" +
+        (B ? '<label for="foto-alb">Foto del albarán firmado (opcional)</label><input type="file" id="foto-alb" accept="image/*" capture="environment">' : "");
       cuerpo.querySelectorAll("[data-d]").forEach(function (b) {
         b.addEventListener("click", function () { var o = $("n-cajas"); o.textContent = Math.max(0, parseInt(o.textContent, 10) + parseInt(b.getAttribute("data-d"), 10)); });
       });
@@ -177,8 +178,14 @@
     dlg.onclose = function () {
       if (dlg.returnValue !== "si") { return; }
       if (tipo === "entregada") {
-        var n = parseInt($("n-cajas").textContent, 10);
+        var n = parseInt($("n-cajas").textContent, 10), foto = $("foto-alb") && $("foto-alb").files[0];
         marcar(p, { estado: n >= p[5] ? "entregada" : (n > 0 ? "parcial" : "no_entregada"), cajas: n, motivo: n > 0 ? null : "otro" });
+        if (foto && B && IDS[p[0]]) {
+          var fd = new FormData(); fd.append("foto", foto);
+          fetch(B.base + "/parada/" + IDS[p[0]] + "/foto", { method: "POST", body: fd })
+            .then(function (r) { toast(r.ok ? "Foto del albarán guardada" : "No se ha podido subir la foto (máx. 1,5 MB)"); })
+            .catch(function () { toast("Sin cobertura: la foto no se ha subido"); });
+        }
       } else {
         marcar(p, { estado: "no_entregada", cajas: 0, motivo: $("motivo").value, texto: ($("texto").value || "").slice(0, 140) });
       }

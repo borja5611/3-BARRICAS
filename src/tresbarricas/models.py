@@ -560,6 +560,8 @@ class PlanV3(Base):
     orden_carga_json: Mapped[list | None] = mapped_column(JSON, nullable=True)
     aprobado_por: Mapped[str | None] = mapped_column(String(32), nullable=True)
     aprobado_en: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # v4: el estado de ejecución reutiliza `estado` (en_curso = en ruta, cerrado = terminado)
+    salida_real_ts: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     paradas: Mapped[list[ParadaV3]] = relationship(back_populates="plan", cascade="all, delete-orphan", order_by="ParadaV3.orden")
 
@@ -577,9 +579,16 @@ class ParadaV3(Base):
     ventana_ok: Mapped[bool] = mapped_column(Boolean, default=True)
     minutos_aparcar: Mapped[float] = mapped_column(Float)
     minutos_servicio: Mapped[float] = mapped_column(Float)
-    llegada_real: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    llegada_real: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # v4: llegada_real_ts
     salida_real: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    estado: Mapped[str] = mapped_column(String(32), default="pendiente")
+    estado: Mapped[str] = mapped_column(String(32), default="pendiente")  # pendiente|en_curso|entregada|parcial|no_entregada
+    # v4 (H6, 8.1): ejecución en ruta desde el móvil
+    entregada_ts: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    cajas_entregadas: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    motivo_no_entrega: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    origen_marca: Mapped[str | None] = mapped_column(String(16), nullable=True)  # token|conductor|oficina|cierre_qr
+    marca_ts_cliente: Mapped[str | None] = mapped_column(String(40), nullable=True)  # idempotencia (parada, ts_cliente)
+    foto_entrega: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     plan: Mapped[PlanV3] = relationship(back_populates="paradas")
 
@@ -597,6 +606,9 @@ class TramoReal(Base):
     minutos_reales: Mapped[float] = mapped_column(Float)
     km_previstos: Mapped[float] = mapped_column(Float)
     franja: Mapped[int] = mapped_column(Integer)
+    # v4 (11.9): procedencia del tramo y perfil con el que se calculó el previsto
+    origen: Mapped[str] = mapped_column(String(16), default="sintetico", server_default="sintetico")  # sintetico|entrega|gps|anulado
+    perfil_ref: Mapped[str] = mapped_column(String(80), default="", server_default="")
 
 
 class OrdenHabitual(Base):
