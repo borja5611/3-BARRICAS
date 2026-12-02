@@ -46,6 +46,11 @@ def test_sin_geolocalizacion_en_static():
     for f in Path(STATIC_DIR).rglob("*"):
         if vendor in f.parents:
             continue  # Leaflet (terceros) trae `map.locate`, que nunca se llama (ver test siguiente)
+        if f.name == "gps_conductor.js":
+            # v4 (9.1): el GPS del reparto existe, pero solo aquí y tras la pantalla informativa obligatoria
+            texto = f.read_text(encoding="utf-8")
+            assert "Entendido, activar" in texto and "evaluar" in texto
+            continue
         if f.is_file() and f.suffix in {".js", ".html", ".css", ".svg"}:
             assert "geolocation" not in f.read_text(encoding="utf-8").lower(), f
     tpl = Path(STATIC_DIR).parent / "templates"

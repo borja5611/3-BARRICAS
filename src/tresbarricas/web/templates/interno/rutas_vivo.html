@@ -1,0 +1,38 @@
+{% extends "interno/base.html" %}
+{% block title %}Rutas en vivo · {{ fecha|fecha }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/replay.css">
+<style>
+  .vivo { display: grid; gap: var(--espacio-3); grid-template-columns: minmax(0, 1fr); }
+  .vivo-mapa { height: 60dvh; min-height: 300px; border-radius: var(--radio); overflow: hidden; border: 1px solid var(--borde); isolation: isolate; }
+  .vivo-rutas { display: grid; gap: var(--espacio-3); align-content: start; }
+  .vivo-ruta h3 { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 0 0 6px; }
+  .vivo-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+  .vivo-datos div { background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; }
+  .vivo-datos dt { font-size: .72rem; color: var(--secundario); } .vivo-datos dd { margin: 0; font-weight: 700; }
+  .vivo-aviso { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+  .vivo-aviso form { margin: 0; }
+  .furgo-vivo { background: none; border: 0; }
+  .furgo-vivo span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--azul); color: #fff; font-weight: 800; font-size: .7rem; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  @media (min-width: 768px) { .vivo { grid-template-columns: minmax(0, 1fr) 340px; } .vivo-mapa { height: calc(100dvh - 220px); } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="cabecera-pagina">
+  <div><h1>Rutas en vivo</h1><p>{{ fecha|fecha_larga }} · se actualiza cada 15 s · <span id="vivo-hora"></span></p></div>
+  <form method="get" action="/rutas/vivo" class="filtros acciones"><label class="sr-only" for="f-fecha">Fecha</label><input id="f-fecha" type="date" name="fecha" value="{{ fecha.isoformat() }}" style="width:auto"></form>
+</div>
+{% if not gps %}<div class="aviso info">El envío de la ubicación está desactivado: la vista usa solo las marcas de entrega.</div>{% endif %}
+<p class="muted">La ubicación solo se usa para la hora estimada de llegada y para aprender tiempos de tramo. No se evalúa ni se compara a ningún conductor.</p>
+<div class="vivo">
+  <div id="vivo-mapa" class="vivo-mapa" role="region" aria-label="Mapa de las furgonetas en ruta"></div>
+  <div id="vivo-rutas" class="vivo-rutas" aria-live="polite"></div>
+</div>
+<script type="application/json" id="datos-vivo">{{ datos_json|safe }}</script>
+<form id="plantilla-aviso" hidden></form>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/vivo.js"></script>
+{% endblock %}

@@ -150,7 +150,9 @@ def test_foto_de_entrega(mundo_client, mundo):
     assert r.status_code == 200
     mundo.expire_all()
     ruta = mundo.get(ParadaV3, p.id).foto_entrega
-    assert ruta and Image.open(ruta).size[0] <= 1600
+    assert ruta
+    with Image.open(ruta) as im:
+        assert im.size[0] <= 1600
     grande = b"x" * (2 * 1024 * 1024)
     assert mundo_client.post(f"/c/{tok}/parada/{p.id}/foto", files={"foto": ("b.jpg", grande, "image/jpeg")}).status_code == 413
 

@@ -687,3 +687,17 @@ class EnlaceConductor(Base):
     creado_por: Mapped[str] = mapped_column(String(32))
     ultimo_uso_ts: Mapped[float | None] = mapped_column(Float, nullable=True)
     prueba: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+
+
+class PosicionGps(Base):
+    """Posición del vehículo durante el reparto (9.2). Asociada al plan y al vehículo, nunca a una persona."""
+
+    __tablename__ = "posicion_gps"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plan_v3.id"), index=True)
+    ts: Mapped[datetime] = mapped_column(DateTime, index=True)
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    precision_m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    velocidad_kmh: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rumbo: Mapped[float | None] = mapped_column(Float, nullable=True)

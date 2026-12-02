@@ -48,11 +48,18 @@ def replay_de(session: Session, plan: PlanV3, comparar: bool = False) -> dict:
 
 
 @router.get("/api/rutas/replay")
-def api_replay(plan: int = 0, fecha: str = "", ruta: str = "", comparar: int = 0, user: Usuario = Depends(requiere_replay),
+def api_replay(plan: int = 0, fecha: str = "", ruta: str = "", comparar: int = 0, fuente: str = "", user: Usuario = Depends(requiere_replay),
                session: Session = Depends(get_session)):
     p = session.get(PlanV3, plan) if plan else (planes.plan_de(session, fecha_param(fecha), ruta or "NORTE") if fecha or ruta else None)
     if p is None:
         return JSONResponse({"error": "sin_plan", "mensaje": "No hay plan guardado para esa ruta y ese día."}, status_code=404)
+    if fuente == "real":
+        from ..routing_v3 import vivo
+
+        datos = vivo.replay_real(session, p)
+        if datos is None:
+            return JSONResponse({"error": "sin_gps", "mensaje": "No hay traza GPS de esta ruta."}, status_code=404)
+        return JSONResponse(datos)
     try:
         return JSONResponse(replay_de(session, p, bool(comparar)))
     except Exception as exc:  # noqa: BLE001 - el visor muestra el motivo en español
@@ -81,7 +88,9 @@ def contexto_replay(session: Session, fecha: str, ruta: str, plan_id: int = 0, p
 
 
 @router.get("/rutas/replay")
-def replay_pantalla_completa(request: Request, plan: int = 0, fecha: str = "", ruta: str = "NORTE", user: Usuario = Depends(requiere_replay),
+def replay_pantalla_completa(request: Request, plan: int = 0, fecha: str = "", ruta: str = "NORTE", fuente: str = "", user: Usuario = Depends(requiere_replay),
                              session: Session = Depends(get_session)):
-    ctx = contexto_replay(session, fecha, ruta, plan, puede_generar=user.rol == "almacen", modo="completo")
-    return render(request, "interno/replay_completo.html", modo="completo", **ctx)
+    ctx = contexto_replay(session, fecha, ruta, plan, puede_generar=user.rol == "almacen", modo="real" if fuente == "real" else "completo")
+    if fuente == "real" and ctx["plan"] is not None:
+        ctx["config_replay"] = ctx["config_replay"].replace(f"/api/rutas/replay?plan={ctx['plan'].id}", f"/api/rutas/replay?plan={ctx['plan'].id}&fuente=real")
+    return render(request, "interno/replay_completo.html", modo="real" if fuente == "real" else "completo", **ctx)

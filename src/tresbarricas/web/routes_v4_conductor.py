@@ -51,9 +51,9 @@ def datos_b(session: Session, plan: PlanV3, token: str, request: Request | None 
     return d
 
 
-def _html_visor(token: str, gps: bool, https: bool) -> str:
+def _html_visor(token: str, gps: bool, https: bool, corte: str = "16:30") -> str:
     html = (VISOR_DIR / "index.html").read_text(encoding="utf-8")
-    cfg = json_para_script({"base": f"/c/{token}", "gps": gps, "https": https})
+    cfg = json_para_script({"base": f"/c/{token}", "gps": gps, "https": https, "corte": corte})
     extra = '<base href="/visor/">\n  <script>window.TB_B = ' + cfg + ";</script>"
     if gps:
         extra += '\n  <script src="/static/gps_conductor.js" defer></script>'
@@ -67,7 +67,7 @@ def visor_b(token: str, request: Request, session: Session = Depends(get_session
     plan, _ = _valido(session, token)
     gps = utils.param(session, "gps_habilitado", "1") == "1"
     https = red.base_publica(request).https or request.url.scheme == "https"
-    return HTMLResponse(_html_visor(token, gps, https), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"})
+    return HTMLResponse(_html_visor(token, gps, https, utils.param(session, "gps_hora_corte", "16:30")), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"})
 
 
 @router.get("/c/{token}/datos.json")
@@ -243,8 +243,10 @@ async def visor_b_foto(token: str, parada_id: int, request: Request, session: Se
     form = await request.form()
     f = form.get("foto")
     if f is None or not hasattr(f, "read"):
+        await form.close()
         return JSONResponse({"error": "Falta la foto"}, status_code=422, headers=CORS)
     data = await f.read()
+    await form.close()
     if len(data) > MAX_FOTO:
         return JSONResponse({"error": "La foto pasa de 1,5 MB"}, status_code=413, headers=CORS)
     try:

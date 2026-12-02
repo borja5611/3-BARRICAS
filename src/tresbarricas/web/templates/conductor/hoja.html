@@ -19,6 +19,9 @@
 <p class="muted">La hoja aparece cuando el jefe de almacén aprueba el plan de reparto.</p>
 {% else %}
 <p class="muted">{{ plan.fecha|fecha_larga }} · {{ paradas|length }} paradas</p>
+<div id="gps-zona" class="gps-zona"></div>
+<script src="/static/gps_conductor.js" defer></script>
+<script>document.addEventListener("DOMContentLoaded", function () { if (window.TBGps) { window.TBGps.pintar(document.getElementById("gps-zona")); } });</script>
 <div class="navegacion-pref">
   <label for="app-nav">App de navegación</label>
   <select id="app-nav">

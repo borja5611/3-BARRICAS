@@ -31,7 +31,7 @@ def posiciones_vencidas(session, hoy=None) -> int:
     if "posicion_gps" not in inspect(session.get_bind()).get_table_names():
         return 0
     limite = datetime.combine((hoy or config.today()) - timedelta(days=DIAS_GPS), datetime.min.time())
-    return int(session.execute(text("SELECT COUNT(*) FROM posicion_gps WHERE ts < :l"), {"l": limite}).scalar() or 0)
+    return int(session.execute(text("SELECT COUNT(*) FROM posicion_gps WHERE ts < :l"), {"l": limite.isoformat(sep=" ")}).scalar() or 0)
 
 
 def ejecutar(confirmar=input, hoy=None, ahora: datetime | None = None, configurar: bool = True) -> dict:
@@ -53,7 +53,7 @@ def ejecutar(confirmar=input, hoy=None, ahora: datetime | None = None, configura
         audit.log(s, "sistema", "retencion", "datos_vencidos", fotos=len(fotos), posiciones_gps=n_gps)
         if n_gps:
             limite = datetime.combine((hoy or config.today()) - timedelta(days=DIAS_GPS), datetime.min.time())
-            s.execute(text("DELETE FROM posicion_gps WHERE ts < :l"), {"l": limite})
+            s.execute(text("DELETE FROM posicion_gps WHERE ts < :l"), {"l": limite.isoformat(sep=" ")})
         s.flush()
         for f in fotos:
             f.unlink()
