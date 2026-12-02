@@ -6,7 +6,7 @@ v2: install | seed | demo-data | run | test | demo   (seed, demo-data y demo tra
 v3: datos-mapa | datos-trafico [--meses N] | datos-zbe | datos-voz | datos-leaflet
     mundo-v3 | demo-v3 | organizar | entrenar --horas N [--reanudar] [--nucleos N] | captar
 v4: copia-seguridad | copias | acceso [--regenerar] | servir | tunel | visor-exportar | retencion
-    regenerar-tramos-sinteticos | entrenar --horas N [--hasta-estancar] [--noche]
+    regenerar-tramos-sinteticos | entrenar --horas N [--hasta-estancar] [--noche] | demo-v4
 
 Los comandos que recrean bases, descargan datos o consumen muchos recursos se niegan a ejecutar si hay un
 entrenamiento en marcha (salida con código 2). `--forzar` lo salta tras escribir SI.
@@ -134,6 +134,7 @@ COMMANDS = {
     "visor-exportar": _cli4("visor-exportar"),
     "retencion": _cli4("retencion"),
     "regenerar-tramos-sinteticos": _cli4("regenerar-tramos-sinteticos"),
+    "demo-v4": _cli4("demo-v4"),
 }
 
 

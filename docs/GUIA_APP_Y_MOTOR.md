@@ -589,3 +589,54 @@ python tasks.py entrenar --horas 64 --reanudar
 - Recupera ciclo, calendario y temperatura del último punto de control completo, **incluido el estado congelado de E4**. Reanudar sin cambiar el código repetirá los mismos resultados.
 - Sin `--reanudar` empieza de cero la búsqueda (conserva los puntos de control antiguos); con los mismos datos, E2, E3 y E5 darían lo mismo.
 - `--sin-red` evita la consulta de tráfico.
+
+---
+
+## Anexo v4 (02/12/2026): lo que cambia tras las fases H0–H13
+
+Lo anterior es la foto del 01/12 y se conserva tal cual. Este anexo resume lo que la v4 cambia; donde choque, manda el anexo.
+
+### A.1 Entrar y moverse por la app
+
+| Qué | Dónde |
+|---|---|
+| Panel del equipo | `/<ruta secreta>` (`python tasks.py acceso` la muestra). `/login` y cualquier ruta de equipo sin sesión dan «Página no encontrada» |
+| Doble factor | «Seguridad de la cuenta» (menú del usuario). Obligatorio para gerencia y administración con `BARRICAS_MODO=produccion` |
+| Área de clientes | `/clientes` (usuario y contraseña o enlace de acceso de un solo uso). `/portal` sigue funcionando |
+| Conductor | Un QR: visor publicado (`#d=` con la ruta dentro), enlace firmado `/c/<token>` o QR de Google Maps por tramos. `/conductor` con usuario se conserva |
+| Menú | Por grupos (Hoy, Operación, Comercial, Documentos, Análisis, Ajustes) y solo con lo que el rol puede abrir. Ctrl+K busca clientes, pedidos, páginas y acciones |
+
+Pantallas nuevas: Centro de mando, Pedidos (tabla y tablero), Planificador de rutas, Rutas en vivo, Replay y mapa (pestaña Simulación), Preparación y carga, Clientes (`/clientes-360`), Flota y conductores, Usuarios, Acceso y enlaces, Copias de seguridad, Cierre de ruta por QR y el `/motor` nuevo.
+
+### A.2 Comandos nuevos (`python tasks.py …`)
+
+| Comando | Qué hace |
+|---|---|
+| `servir` | Servidor en 0.0.0.0:8000 (accesible desde la wifi) con el cuadro de accesos |
+| `tunel` | Túnel https con `cloudflared` (si está instalado; si no, dice cómo instalarlo) |
+| `acceso [--regenerar]` | Dirección del panel (local, red y pública); `--regenerar` crea una nueva |
+| `visor-exportar` | Copia `visor/` a `dist/visor/` con los pasos para GitHub Pages |
+| `demo-v4` | Demo sin borrar nada: hoy 01/12, planes, enlace, 3 entregas y GPS simulado; arranca `servir` |
+| `regenerar-tramos-sinteticos` | Copia de seguridad y recálculo de los tramos sintéticos sobre el perfil de Madrid |
+| `entrenar --hasta-estancar --horas 24` | Entrena y para solo cuando ya no aprende; `--noche` entrena de 22:00 a 07:00 |
+| `copia-seguridad`, `copias` | Copia manual y lista de copias en `data/copias/` |
+| `retencion` | Lista y, tras escribir SI, borra fotos de más de 2 años y posiciones GPS de más de 30 días |
+
+Con un entrenamiento en marcha, `seed`, `mundo-v3`, `demo-v3`, `demo-v4`, `datos-*`, `captar`, `install`, `test` y `regenerar-tramos-sinteticos` se niegan (código 2). `seed`, `mundo-v3` y `demo-v3` ya no borran: apartan la base vieja a `data/copias/`.
+
+### A.3 Tablas y variables nuevas
+
+Tablas: `intento_login`, `enlace_conductor`, `posicion_gps`, `carga_parada`, `enlace_cliente`. Columnas nuevas en `usuario`, `parada_v3`, `plan_v3`, `vehiculo` y `tramo_real` (`origen`: sintetico, entrega, gps o anulado). Variables: `BARRICAS_MODO` (demo), `BARRICAS_RUTA_ADMIN`, `BARRICAS_URL_VISOR`, `BARRICAS_PORTAL_CLIENTE` (1); `BARRICAS_SECRET_KEY` se genera en `data/secretos.json` si no existe. Parámetros nuevos (Datos maestros): `penal_caja_fuera_rango_eur`, `max_clientes_cambiados`, `gps_habilitado`, `gps_hora_corte`, `retraso_aviso_min`, `sin_posicion_aviso_min`, `paradas_por_tramo_google`, `enlace_conductor_horas`.
+
+### A.4 Cómo leer `/motor` (sustituye al apartado 5)
+
+| Bloque | Qué dice | Cómo leerlo |
+|---|---|---|
+| Entrenamiento | En marcha / colgado / parado, ciclo, etapa, barra de la etapa, horas y modo | El latido se escribe cada minuto: «colgado» significa que el proceso vive pero no da señales. Parado: aparece el comando exacto |
+| ¿Está aprendiendo? | Semáforo verde, ámbar o rojo con una frase | Verde solo si el aspirante mejora con el intervalo del 95 % por encima de cero en los mismos días que el campeón. Ámbar: no hay nada más que aprender con estos datos |
+| Datos | Tramos reales (entregas y GPS) frente a sintéticos | Mientras haya menos de 200 reales, el entrenamiento solo comprueba que el método funciona |
+| Referencias | Campeón, aspirante, vecino más cercano y orden habitual (simulado) en las semanas históricas retenidas | Cada diferencia lleva su intervalo y el nº de rutas-día. El ahorro de referencia es frente al vecino más cercano, no frente al orden simulado |
+| Panel de promoción | 5 comprobaciones ✓/✗ y «Recomendado» | Promover exige escribir PROMOVER. «Restaurar» solo existe en versiones que ya fueron campeonas |
+| Evolución | Coste operativo, error de llegada con el perfil de la app, cajas frente a la regla y aceptación de E4, por tiempo | Las líneas discontinuas separan sesiones; una línea plana con semáforo ámbar es normal |
+
+Coste y penalización van separados: la penalización por cajas fuera de 30–35 (supuesto) solo guía la búsqueda; las decisiones usan el coste operativo y las ventanas incumplidas. Los cambios del motor y sus motivos, punto por punto, están en `BITACORA.md` (fase H9).

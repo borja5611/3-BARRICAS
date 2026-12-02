@@ -136,6 +136,8 @@ def estado_ruta(session: Session, plan: PlanV3, ahora: datetime | None = None) -
     hechas = [p for p in paradas if p.estado in FINALES]
     pos = posiciones(session, plan)
     ultima = pos[-1] if pos else None
+    if ultima is not None and getattr(ultima, "simulada", False):
+        ahora = ultima.ts  # traza simulada de la demo: su reloj es el de la simulación
     rp = session.get(RutaPlantilla, plan.ruta_codigo)
     clientes = {c.codigo: c for c in session.scalars(select(Cliente).where(Cliente.codigo.in_([p.cliente_codigo for p in paradas])))}
     out = planes.leer_out(plan)
@@ -184,6 +186,7 @@ def estado_ruta(session: Session, plan: PlanV3, ahora: datetime | None = None) -
         "marcas": [{"n": p.orden, "lat": coords[p.cliente_codigo][0], "lon": coords[p.cliente_codigo][1], "estado": p.estado, "cliente": nombres.get(p.cliente_codigo, "")} for p in paradas],
         "avisos": avisos,
         "replay_real": bool(pos),
+        "gps_simulado": any(getattr(x, "simulada", False) for x in pos),
     }
 
 
@@ -246,7 +249,8 @@ def replay_real(session: Session, plan: PlanV3) -> dict | None:
             p = {**p, "t_llegada": max(0.0, ll), "t_fin": max(ll, fin)}
         paradas.append(p)
     return {**base, "plan": {**base["plan"], "salida": t0.strftime("%H:%M")}, "trazado": tr, "paradas": paradas,
-            "resumen": {**base["resumen"], "km": round(d / 1000, 1)}, "calidad": {**base["calidad"], "geometria": "gps"}, "fuente": "real"}
+            "resumen": {**base["resumen"], "km": round(d / 1000, 1)}, "calidad": {**base["calidad"], "geometria": "gps"}, "fuente": "real",
+            "simulado": any(getattr(x, "simulada", False) for x in pos)}
 
 
 __all__ = ["registrar_posiciones", "estado_ruta", "vivo", "eta_cliente", "crear_aviso_retraso", "replay_real", "GpsNoPermitido", "timedelta"]

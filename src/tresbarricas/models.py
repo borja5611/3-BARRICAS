@@ -705,6 +705,7 @@ class PosicionGps(Base):
     precision_m: Mapped[float | None] = mapped_column(Float, nullable=True)
     velocidad_kmh: Mapped[float | None] = mapped_column(Float, nullable=True)
     rumbo: Mapped[float | None] = mapped_column(Float, nullable=True)
+    simulada: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")  # traza de demo (H13)
 
 
 class CargaParada(Base):

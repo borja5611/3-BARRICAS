@@ -94,3 +94,26 @@ Las 16 desviaciones están en `docs/BITACORA.md` (sección «Cierre»). Las rele
 4. **Llamadas:** `mensaje_entrante.canal='audio'` con `interpretacion_json.origen='llamada'` y `llamada_id`.
 5. **Días de reparto:** `cliente_dia` manda sobre `zona_dia` en la fecha de entrega cuando el cliente tiene filas.
 6. **Capacidad:** el motor v3 usa el parámetro `capacidad_furgoneta_cajas` (60) como capacidad de una vuelta.
+
+## 8. Añadido en la v4 (fases H0–H13, 02/12/2026)
+
+| Módulo | Contenido |
+|---|---|
+| `bloqueo.py`, `copias.py` | Bloqueo de comandos con un entrenamiento vivo; copias con la API de backup de `sqlite3` en `data/copias/` (solo biblioteca estándar: los carga `tasks.py`) |
+| `secretos.py`, `acceso.py`, `red.py` | Secretos en `data/secretos.json`; ruta secreta del panel y URL del visor en `data/acceso.json`; base pública (entorno, túnel, proxy, red local), `servir` y `tunel` |
+| `migraciones.py`, `parametros_v4.py` | Migración aditiva automática (tablas y columnas con valor por defecto) y los 8 parámetros de la sección 17 |
+| `seguridad/totp.py`, `seguridad_web.py` | Doble factor RFC 6238 propio; CSRF, límite de intentos, cabeceras del panel |
+| `routing_v3/replay.py` | Contrato JSON del replay (6.1) |
+| `routing_v3/enlaces.py`, `routing_v3/qr_conductor.py` | Enlace firmado del conductor (capa B); QR de la capa A (datos comprimidos en `#d=`), elección de capa y tramos de Google Maps (capa C) |
+| `routing_v3/ejecucion.py`, `routing_v3/vivo.py` | Entregas desde el móvil, deshacer, cierre por QR, tramos reales; GPS, hora estimada recalculada y avisos en vivo |
+| `routing_v3/planificador.py` | Simulación sin guardar, orden manual, optimizar, desaprobar |
+| `trainer/estadistica.py`, `trainer/cache_dias.py`, `trainer/regenerar.py` | Bootstrap pareado, caché persistente de días y recálculo de tramos sintéticos |
+| `demo_v4.py`, `retencion.py`, `cli_v4.py` | `demo-v4`, retención legal y comandos v4 |
+| `web/permisos.py`, `web/panel.py`, `web/centro.py` | Tabla única de permisos (3.2), datos del armazón y del Centro de mando |
+| `web/routes_panel.py`, `routes_acceso.py`, `routes_area_clientes.py` | Buscador y copias; seguridad de la cuenta, usuarios, ruta secreta y Acceso y enlaces; área de clientes |
+| `web/routes_v4_*.py` | `replay`, `conductor` (capa B, hoja, QR, cierre), `vivo`, `pedidos`, `planificador`, `almacen` (carga y flota), `inicio` (Centro de mando) y `motor` |
+| `visor/` (raíz del repositorio) | Visor estático publicable (PWA) con su codificador QR propio (`qr.js`) |
+
+Rutas nuevas: `/<ruta_secreta>`, `/cuenta/seguridad`, `/ajustes/usuarios`, `/ajustes/acceso`, `/ajustes/flota`, `/ajustes/copias`, `/clientes-360`, `/clientes` (área de clientes), `/rutas/planificar`, `/rutas/vivo`, `/rutas/replay`, `/rutas/hoja/{id}`, `/rutas/qr/{id}/{k}.png`, `/rutas/cierre`, `/almacen/carga`, `/c/<token>` (+ `datos.json`, `replay.json`, `replay`, `parada/{id}/estado`, `parada/{id}/foto`, `gps`), `/visor/`, `/api/buscar`, `/api/rutas/replay`, `/api/rutas/vivo`, `/api/rutas/plan/{id}/simular`, `/api/pedidos/{numero}/mover`. `/login` deja de servir al equipo y las rutas de equipo sin sesión dan 404.
+
+Tablas nuevas: `intento_login`, `enlace_conductor`, `posicion_gps`, `carga_parada`, `enlace_cliente`. Columnas nuevas: `usuario.activo/totp_*/debe_cambiar_clave/ultimo_acceso`, `parada_v3.entregada_ts/cajas_entregadas/motivo_no_entrega/origen_marca/marca_ts_cliente/foto_entrega` (`llegada_real` hace de `llegada_real_ts`), `plan_v3.salida_real_ts` (el estado de ejecución reutiliza `plan_v3.estado`), `vehiculo.matricula/itv_hasta/seguro_hasta`, `tramo_real.origen/perfil_ref`; `version_motor.promovida_en` hace de `promovida_ts`.

@@ -97,7 +97,7 @@
     if (cal) {
       cal.innerHTML = (d.calidad.geometria === "aproximada" ? '<span class="insignia aviso" title="Algún tramo sin geometría por calles: se dibuja en línea recta">Geometría aproximada</span> ' : '<span class="insignia ok">Por calles</span> ') +
         '<span class="insignia info" title="Perfil de tráfico usado">Tráfico ' + esc(d.calidad.trafico === "madrid" ? "Madrid" : "base") + "</span>" +
-        (this.cfg.modo === "real" ? ' <span class="insignia simulado" title="Traza GPS">GPS</span>' : "");
+        (this.cfg.modo === "real" ? ' <span class="insignia ' + (d.simulado ? 'simulado" title="Traza GPS simulada para la demostración">GPS simulado' : 'info" title="Traza GPS real">GPS') + "</span>" : "");
     }
     this.pintar(true);
     if (this.cfg.modo === "pantalla") { this.jugar(); }

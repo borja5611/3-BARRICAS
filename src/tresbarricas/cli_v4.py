@@ -121,6 +121,12 @@ def _regenerar(args) -> None:
     regenerar.main()
 
 
+def _demo_v4(args) -> None:
+    from . import demo_v4
+
+    demo_v4.main(servir=not args.sin_servir)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python tasks.py", description="Comandos de 3-BARRICAS v4")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -136,6 +142,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("visor-exportar", help="Copia el visor estático a dist/visor/ con los pasos de publicación").set_defaults(fn=_visor_exportar)
     sub.add_parser("retencion", help="Lista y, tras confirmar con SI, elimina fotos (2 años) y posiciones GPS (30 días) vencidas").set_defaults(fn=_retencion)
     sub.add_parser("regenerar-tramos-sinteticos", help="Copia de seguridad y recálculo de los tramos sintéticos sobre el perfil de Madrid").set_defaults(fn=_regenerar)
+    s = sub.add_parser("demo-v4", help="Demo v4 sin borrar nada: planes, enlace, entregas y GPS simulado; arranca servir")
+    s.add_argument("--sin-servir", action="store_true")
+    s.set_defaults(fn=_demo_v4)
     args = p.parse_args(argv)
     args.fn(args)
     return 0

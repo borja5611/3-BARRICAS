@@ -33,7 +33,7 @@
         lim.extend([r.posicion.lat, r.posicion.lon]);
       }
       var s = r.siguiente;
-      html += '<section class="bloque vivo-ruta"><h3>' + esc(r.ruta) + " · " + esc(r.vehiculo) + ' <span class="insignia ' + (r.estado === "en ruta" ? "info" : r.estado === "terminado" ? "ok" : "aviso") + '">' + esc(r.estado) + "</span></h3>" +
+      html += '<section class="bloque vivo-ruta"><h3>' + esc(r.ruta) + " · " + esc(r.vehiculo) + (r.gps_simulado ? ' <span class="insignia simulado" title="Traza GPS simulada para la demostración">GPS simulado</span>' : "") + ' <span class="insignia ' + (r.estado === "en ruta" ? "info" : r.estado === "terminado" ? "ok" : "aviso") + '">' + esc(r.estado) + "</span></h3>" +
         '<dl class="vivo-datos"><div><dt>Paradas</dt><dd>' + r.paradas_hechas + " / " + r.paradas + "</dd></div><div><dt>Cajas</dt><dd>" + r.cajas_entregadas + " / " + r.cajas + "</dd></div>" +
         "<div><dt>Siguiente</dt><dd>" + (s ? s.n + ". " + esc(s.cliente) : "—") + "</dd></div><div><dt>Llegada estimada</dt><dd>" + (s ? esc(s.eta) + (r.fuente_eta !== "plan" ? " (" + (s.retraso_min >= 0 ? "+" : "") + s.retraso_min + " min)" : " (plan)") : "—") + "</dd></div>" +
         "<div><dt>Última posición</dt><dd>" + (r.posicion ? esc(hace(r.posicion.hace_s)) : "sin GPS") + "</dd></div><div><dt>Hora estimada desde</dt><dd>" + ({ gps: "GPS", entregas: "marcas de entrega", plan: "el plan" })[r.fuente_eta] + "</dd></div></dl>";
